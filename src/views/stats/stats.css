@@ -1,0 +1,207 @@
+.tabs {
+  display: flex;
+  gap: 1.75rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.tabs a {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 2.875rem;
+  color: var(--ash);
+  transition: color var(--quick);
+}
+.tabs a:hover {
+  color: var(--bone);
+}
+.tabs [aria-current] {
+  color: var(--bone);
+  font-weight: 560;
+}
+.tabs [aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--lit-2);
+}
+.stats-filter {
+  margin-bottom: 2rem;
+}
+.stats {
+  display: grid;
+  gap: 2.75rem;
+  min-width: 0;
+}
+.stats > * {
+  min-width: 0;
+}
+.stats-words {
+  max-width: 44rem;
+}
+.stats-title {
+  margin-bottom: 0.6rem;
+  font-size: var(--t-xl);
+}
+.stats-title .quiet {
+  margin-left: 0.4rem;
+  font-family: var(--text);
+  font-weight: 420;
+}
+.stats-search {
+  max-width: 24rem;
+}
+@media (width < 480px) {
+  .tabs {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .stats-filter .choices {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+  }
+  .stats-filter .choice {
+    justify-content: center;
+    padding: 0 0.4rem;
+    white-space: nowrap;
+  }
+}
+
+/* ------------------------------------------------------------------ exercises */
+.exercise-list li,
+.session-list li,
+.record-list li,
+.streak-list li {
+  border-top: 1px solid var(--line);
+}
+:is(.exercise-list, .session-list, .record-list, .streak-list) li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.exercise-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 9.5rem auto;
+  align-items: center;
+  gap: 0.35rem 1.5rem;
+  min-height: 4.25rem;
+  padding: 0.6rem 0.5rem 0.6rem 0.25rem;
+  transition: background-color var(--quick);
+}
+.exercise-list a:hover {
+  background: var(--stone-1);
+}
+.exercise-list .icon {
+  color: var(--ash);
+}
+.exercise-name,
+.exercise-best {
+  display: grid;
+  line-height: 1.35;
+}
+.exercise-name > :first-child {
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.exercise-best {
+  text-align: right;
+}
+.exercise-head {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.exercise-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--t-2xl);
+  overflow-wrap: anywhere;
+}
+.stats-back {
+  min-height: 1.75rem;
+}
+@media (width < 560px) {
+  .exercise-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .exercise-list .spark,
+  .exercise-list .icon {
+    display: none;
+  }
+}
+
+.session-list button,
+.record-list button {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.55rem 0.5rem 0.55rem 0.25rem;
+  text-align: left;
+  transition: background-color var(--quick);
+}
+:is(.session-list, .record-list) button:hover {
+  background: var(--stone-1);
+}
+.session-list button {
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: 0.1rem 1rem;
+}
+.session-day {
+  color: var(--ash);
+}
+.session-record {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--lit-2);
+}
+.record-list button {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+.record-list button > .icon {
+  color: var(--lit-2);
+}
+.record-list button > span:nth-child(2) {
+  display: grid;
+  line-height: 1.35;
+}
+.record-name {
+  font-weight: 560;
+}
+@media (width < 560px) {
+  .session-list button {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+  .session-record {
+    grid-column: 2;
+  }
+}
+
+/* ------------------------------------------------------------------ streaks */
+.streak-list li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 15rem;
+  align-items: center;
+  gap: 0.35rem 1.25rem;
+  min-height: 3.75rem;
+  padding-block: 0.6rem;
+}
+.streak-length {
+  font-size: var(--t-lg);
+  font-weight: 620;
+  text-align: right;
+}
+.streak-when {
+  display: grid;
+  line-height: 1.35;
+}
+@media (width < 640px) {
+  .streak-list li {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+  .streak-when {
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,288 @@
+/*
+  The spire at night. Three rules keep the interface together:
+
+    1. Light is earned. The light color marks what the player has done, and the one action that
+       makes more of it. Everything else is stone, iron and bone.
+    2. Two shapes. A pointed arch holds a thing: a day, a relic, a rank. A row of slits shows an
+       amount.
+    3. Depth comes from lighter stone and a rim of light on the upper edge, not from big shadows.
+*/
+
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url("../fonts/grenze-gotisch.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("../fonts/sofia-sans.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --display: "Grenze Gotisch", "Times New Roman", serif;
+  --text: "Sofia Sans", "Segoe UI", system-ui, sans-serif;
+
+  --t-xs: 0.875rem;
+  --t-sm: 0.9688rem;
+  --t-md: 1.0625rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.75rem;
+  --t-2xl: 2.375rem;
+  --t-3xl: 3.25rem;
+
+  --bone: #ece5d7;
+  --ash: #b0ada4;
+  --dust: #908e87;
+
+  --rest: #86bfae;
+  --rest-deep: #1c332d;
+  --warn: #eba25c;
+  --warn-deep: #3a2312;
+  --harm: #ec8570;
+  --harm-deep: #3a1813;
+
+  --radius: 3px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 140ms;
+
+  --nav: 0px;
+  --dock: 0px;
+  --gutter: 1.125rem;
+}
+
+/* ------------------------------------------------------------------ stone */
+[data-stone="basalt"] {
+  --ground: #0b0c0e;
+  --stone-1: #111316;
+  --stone-2: #171a1e;
+  --stone-3: #20242a;
+  --line: #282c33;
+  --iron: #4b515c;
+  --rim: #363c45;
+  --moon: #171b21;
+  --wall-l: #1e2127;
+  --wall-f: #16181c;
+  --wall-r: #0e0f12;
+}
+[data-stone="umber"] {
+  --ground: #0d0b0a;
+  --stone-1: #141110;
+  --stone-2: #1b1715;
+  --stone-3: #26201d;
+  --line: #302926;
+  --iron: #5a4f48;
+  --rim: #423933;
+  --moon: #1d1816;
+  --wall-l: #25201d;
+  --wall-f: #1a1614;
+  --wall-r: #110e0d;
+}
+[data-stone="void"] {
+  --ground: #000;
+  --stone-1: #0a0b0c;
+  --stone-2: #111214;
+  --stone-3: #1a1c1f;
+  --line: #25282c;
+  --iron: #474c54;
+  --rim: #30343a;
+  --moon: #0f1114;
+  --wall-l: #191b1f;
+  --wall-f: #101215;
+  --wall-r: #08090a;
+}
+
+/* ------------------------------------------------------------------ light */
+:root,
+[data-light="gold"] {
+  --lit-1: #fff1c9;
+  --lit-2: #ecbd62;
+  --lit-3: #a86c22;
+  --lit-ink: #1d1304;
+  /* Chart marks are a step darker than light, so a wall of columns stays calm. Checked for
+     color-blind readers against the recovery color of the same theme. */
+  --mark: #c98f35;
+  --mark-rest: #3a9c80;
+}
+[data-light="silver"] {
+  --lit-1: #f7faff;
+  --lit-2: #bfcadb;
+  --lit-3: #66758b;
+  --lit-ink: #10141b;
+  --mark: #8c9cba;
+  --mark-rest: #17925f;
+}
+[data-light="bronze"] {
+  --lit-1: #ffe3cb;
+  --lit-2: #dc9c6c;
+  --lit-3: #8f532c;
+  --lit-ink: #1d0f06;
+  --mark: #bd7746;
+}
+[data-light="ember"] {
+  --lit-1: #ffdccb;
+  --lit-2: #f08561;
+  --lit-3: #a23c22;
+  --lit-ink: #240a04;
+  --mark: #d2623f;
+}
+[data-light="verdigris"] {
+  --lit-1: #dcfff2;
+  --lit-2: #76cfb0;
+  --lit-3: #2b7a62;
+  --lit-ink: #04170f;
+  --mark: #3a9c80;
+  /* Recovery is green everywhere else, so here it needs another color. */
+  --mark-rest: #7d86d8;
+  --rest: #aab2f2;
+  --rest-deep: #24284c;
+}
+[data-light="dusk"] {
+  --lit-1: #eee5ff;
+  --lit-2: #b29ceb;
+  --lit-3: #654ba6;
+  --lit-ink: #130a26;
+  --mark: #8c72d3;
+}
+/* Moods change the light where they are set, and nothing else. */
+[data-mood="dormant"] {
+  --lit-1: #b9b4a8;
+  --lit-2: #77736a;
+  --lit-3: #45423c;
+}
+[data-mood="frozen"] {
+  --lit-1: #eef8ff;
+  --lit-2: #9fc3dc;
+  --lit-3: #47708c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+html {
+  background: var(--ground);
+  color: var(--bone);
+  font-family: var(--text);
+  font-size: 100%;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-color: var(--iron) transparent;
+  scrollbar-gutter: stable;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+  font-size: var(--t-md);
+  font-weight: 420;
+}
+h1,
+h2,
+h3,
+h4 {
+  font: inherit;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+svg {
+  display: block;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--lit-2);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+/* The app moves the focus here itself, so a screen reader starts at the right place. Nothing to press. */
+:is(main, dialog, h2):focus-visible {
+  outline: none;
+}
+::selection {
+  background: var(--lit-2);
+  color: var(--lit-ink);
+}
+
+.display {
+  font-family: var(--display);
+  font-weight: 350;
+  line-height: 1.05;
+}
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+.quiet {
+  color: var(--ash);
+}
+.small {
+  font-size: var(--t-sm);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ motion
+   "still" removes movement. "calm" keeps fades and drops anything that travels or sparkles. */
+[data-motion="still"] *,
+[data-motion="still"] *::before,
+[data-motion="still"] *::after,
+[data-motion="still"] ::backdrop {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}

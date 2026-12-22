@@ -1,0 +1,105 @@
+/* A place where the avatar can stand. Only the figure itself can be touched, not the light around it. */
+.avatar {
+  position: relative;
+  pointer-events: none;
+}
+.avatar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: avatar-in 420ms ease-out;
+}
+@keyframes avatar-in {
+  from {
+    opacity: 0;
+  }
+}
+.avatar-touch {
+  position: absolute;
+  z-index: 1;
+  top: 20%;
+  bottom: 4%;
+  left: 50%;
+  width: 26%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The dashboard: on the ledge of the floor being climbed. What is finished lies lit below the feet,
+   and what is still ahead rises in the dark behind. */
+.avatar-hero {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -1.4rem;
+  width: 40rem;
+  height: 35.4rem;
+  margin-left: -20rem;
+}
+.avatar-hero::before {
+  content: "";
+  position: absolute;
+  inset: 12% 28% 8%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--ground) 82%, transparent), color-mix(in oklab, var(--ground) 60%, transparent) 55%, transparent);
+}
+@media (width < 760px) {
+  .avatar-hero {
+    top: -4.6rem;
+    width: 23rem;
+    height: 21.4rem;
+    margin-left: -11.5rem;
+  }
+}
+
+/* Beside the heading of a page. The feet are on the ledge under it, and the light around the figure
+   may reach past the space it takes up. */
+.page-head .avatar {
+  --tall: 13rem;
+  grid-area: avatar;
+  align-self: end;
+  width: calc(var(--tall) * 0.94);
+  height: var(--tall);
+  margin: calc(var(--tall) * -0.2) calc(var(--tall) * -0.1) calc(var(--tall) * -0.0625) calc(var(--tall) * -0.16);
+}
+.page-head .avatar-small {
+  --tall: 9.25rem;
+}
+@media (width < 640px) {
+  .page-head .avatar {
+    --tall: 10.75rem;
+  }
+  .page-head .avatar-small {
+    --tall: 8rem;
+  }
+}
+:is(.avatar-companion, .avatar-small) .avatar-touch {
+  left: 42%;
+  width: 38%;
+}
+
+/* The profile: as large as it gets, and wider than its column, so nothing around the figure is cut. */
+.avatar-portrait {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -2.1rem;
+  width: 46rem;
+  height: 37.6rem;
+  margin-left: -23rem;
+  pointer-events: none;
+}
+.avatar-portrait .avatar-touch {
+  top: 14%;
+  bottom: 6%;
+  width: 34%;
+}
+@media (width < 760px) {
+  .avatar-portrait {
+    bottom: -1.55rem;
+    width: 100vw;
+    height: 27.8rem;
+    margin-left: -50vw;
+  }
+}

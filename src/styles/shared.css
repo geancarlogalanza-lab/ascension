@@ -1,0 +1,208 @@
+/* Pieces that several pages show. */
+
+/* ------------------------------------------------------------------ the pointed window */
+.arch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 3.5rem;
+}
+.arch > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.arch > span {
+  position: relative;
+}
+.arch > svg path {
+  fill: color-mix(in oklab, var(--ground) 80%, #000);
+  stroke: var(--rim);
+}
+.arch[data-state="crest"] > svg path {
+  fill: var(--stone-2);
+  stroke: var(--iron);
+}
+
+/* ------------------------------------------------------------------ the spire */
+.spire {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.spire-tower {
+  -webkit-mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.5) 20%, #000 55%, #000 84%, transparent);
+  mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.5) 20%, #000 55%, #000 84%, transparent);
+}
+.spire-window {
+  transition: opacity 700ms;
+}
+.spire-gate {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.spire-gate path {
+  stroke: var(--iron);
+  fill: none;
+}
+.spire-gate text {
+  fill: var(--bone);
+  font: 500 15px var(--text);
+}
+.spire-gate-level {
+  fill: var(--ash);
+}
+
+/* ------------------------------------------------------------------ what happened, day by day */
+.feed {
+  display: grid;
+  gap: 1.1rem;
+}
+.feed h3 {
+  padding-bottom: 0.35rem;
+  color: var(--ash);
+  font-size: var(--t-sm);
+}
+.feed ol {
+  border-top: 1px solid var(--line);
+}
+.feed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  transition: background-color var(--quick);
+}
+.feed-row:hover {
+  background: var(--stone-1);
+}
+.feed-icon {
+  color: var(--ash);
+}
+.feed-row:is([data-kind="record"], [data-kind="achievement"], [data-kind="milestone"], [data-kind="challenge"], [data-kind="level"]) .feed-icon {
+  color: var(--lit-2);
+}
+.feed-row[data-kind="recovery"] .feed-icon {
+  color: var(--rest);
+}
+.feed-row[data-kind="penalty"] .feed-icon {
+  color: var(--harm);
+}
+.feed-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.feed-row[data-kind="level"] .feed-text > :first-child {
+  font-weight: 620;
+}
+
+/* ------------------------------------------------------------------ a goal in a list */
+.goal-line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+  padding: 0.9rem 0;
+  text-align: left;
+}
+.goal-line:hover .goal-line-name {
+  text-decoration: underline;
+  text-decoration-color: var(--iron);
+  text-underline-offset: 0.25em;
+}
+.goal-line .icon {
+  color: var(--ash);
+}
+.goal-line-name {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.goal-line > .slits,
+.goal-line > :last-child {
+  grid-column: 2 / -1;
+}
+
+/* ------------------------------------------------------------------ numbers in a row */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.25rem, 1fr));
+  gap: 1.5rem 0;
+}
+.figures li + li :is(a, div) {
+  border-left: 1px solid var(--line);
+}
+.figures :is(a, div) {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  height: 100%;
+  padding: 0.1rem 1.25rem;
+  color: var(--ash);
+  font-size: var(--t-sm);
+  line-height: 1.3;
+}
+.figures .display {
+  font-size: 2.875rem;
+  font-weight: 300;
+  font-variant-numeric: lining-nums;
+  line-height: 0.95;
+  color: var(--bone);
+  transition: color var(--quick);
+}
+.figures a:hover .display {
+  color: var(--lit-2);
+}
+.figures small {
+  white-space: nowrap;
+  font-size: 1.4rem;
+  color: var(--ash);
+}
+@media (width < 760px) {
+  .figures {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .figures .display {
+    font-size: 2.375rem;
+  }
+  .figures small {
+    font-size: 1.1rem;
+  }
+  .figures :is(a, div) {
+    padding-inline: 0.85rem;
+  }
+  .figures li:nth-child(3n + 1) :is(a, div) {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@media (width >= 760px) {
+  .figures li:first-child :is(a, div) {
+    padding-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ short facts */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 2rem;
+}
+.facts dt {
+  color: var(--ash);
+  font-size: var(--t-sm);
+}
+.facts dd {
+  margin: 0;
+}

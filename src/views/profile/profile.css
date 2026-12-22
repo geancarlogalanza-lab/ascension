@@ -1,0 +1,500 @@
+/* ------------------------------------------------------------------ who you are */
+.herald {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(16rem, 24rem);
+  align-items: center;
+  gap: 1.25rem 2.25rem;
+  margin-bottom: 3rem;
+}
+.herald-gate {
+  width: 10.5rem;
+  height: 13.4rem;
+}
+.herald-gate > span {
+  width: 72%;
+  padding-top: 1rem;
+}
+.herald-gate .relic {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.herald-gate > svg path {
+  stroke: var(--lit-3);
+}
+.herald-text {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+.herald h1 {
+  font-size: clamp(2.5rem, 1.9rem + 2.4vw, 3.75rem);
+  overflow-wrap: anywhere;
+}
+.herald-title {
+  font-size: 1.625rem;
+  color: var(--lit-2);
+}
+.herald-motto {
+  max-width: 34rem;
+  overflow-wrap: anywhere;
+}
+.herald-text .btn {
+  margin-top: 0.6rem;
+}
+.herald-level {
+  display: grid;
+  gap: 0.6rem;
+}
+.herald-level .display {
+  font-size: 1.75rem;
+}
+.herald-level b {
+  font-size: 3.5rem;
+  font-weight: 300;
+  line-height: 0.8;
+}
+@media (width < 1100px) {
+  .herald {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .herald-level {
+    grid-column: 1 / -1;
+  }
+}
+@media (width < 560px) {
+  .herald {
+    gap: 1.25rem 1.15rem;
+    margin-bottom: 2.5rem;
+  }
+  .herald-gate {
+    width: 6.75rem;
+    height: 8.6rem;
+  }
+}
+
+/* ------------------------------------------------------------------ columns */
+.profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 3rem;
+}
+.profile-side {
+  display: grid;
+  gap: 3rem;
+  min-width: 0;
+}
+/* With XP off there is only one column of things to show. */
+.profile-columns > .profile-side:only-child {
+  grid-column: 1 / -1;
+}
+@media (width < 900px) {
+  .profile-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.profile-history {
+  max-width: 50rem;
+  margin-top: 3.25rem;
+  scroll-margin-top: 1.5rem;
+}
+.profile-history h2 {
+  margin-bottom: 1rem;
+  font-size: var(--t-xl);
+}
+
+/* ------------------------------------------------------------------ ranks */
+.ranks-note {
+  margin-bottom: 1.1rem;
+}
+.ranks button,
+.titles button {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  width: 100%;
+  text-align: left;
+}
+.ranks .arch {
+  flex: none;
+  width: 3.75rem;
+  height: 4.75rem;
+  color: var(--dust);
+}
+.ranks .arch > span {
+  padding-top: 0.7rem;
+  font-weight: 560;
+}
+.ranks .arch path {
+  fill: var(--stone-1);
+  stroke: var(--iron);
+  transition: stroke var(--quick);
+}
+.ranks button:hover .arch path {
+  stroke: var(--lit-2);
+}
+.ranks [data-state="reached"] .arch {
+  color: var(--lit-2);
+}
+.ranks [data-state="reached"] .arch path {
+  fill: color-mix(in oklab, var(--lit-3) 30%, var(--stone-1));
+  stroke: var(--lit-3);
+}
+.ranks [data-state="now"] .arch {
+  color: var(--lit-ink);
+}
+.ranks [data-state="now"] .arch path {
+  fill: var(--lit-2);
+  stroke: var(--lit-1);
+}
+.rank-text {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+.rank-text .display {
+  font-size: 1.5rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+:is(.ranks [data-state="locked"], .titles [data-locked]) .rank-text .display {
+  color: var(--ash);
+}
+:is(.ranks, .titles) button > .icon {
+  color: var(--dust);
+}
+.stretch {
+  margin: 0.45rem 0;
+}
+.stretch-dark {
+  fill: color-mix(in oklab, var(--iron) 46%, var(--ground));
+}
+.stretch-lit {
+  fill: var(--lit-2);
+}
+.worn,
+.wear {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  font-size: var(--t-sm);
+}
+.worn {
+  color: var(--lit-2);
+}
+.wear {
+  color: var(--ash);
+  text-decoration: underline;
+  text-decoration-color: var(--iron);
+  text-underline-offset: 0.25em;
+}
+:is(.ranks, .titles) button:hover .wear {
+  color: var(--bone);
+}
+
+/* ------------------------------------------------------------------ titles */
+.titles li {
+  border-top: 1px solid var(--line);
+}
+.titles li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.titles button {
+  min-height: 4.25rem;
+  padding: 0.65rem 0.5rem 0.65rem 0.25rem;
+  transition: background-color var(--quick);
+}
+.titles button:hover {
+  background: var(--stone-1);
+}
+.title-preview {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+.title-preview .arch {
+  flex: none;
+  width: 5.25rem;
+  height: 6.7rem;
+}
+.title-preview .arch > span {
+  width: 72%;
+  padding-top: 0.5rem;
+}
+.title-preview .relic {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.title-preview p {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+.title-need {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/* ------------------------------------------------------------------ where the XP came from */
+.sources {
+  display: grid;
+  gap: 1rem;
+}
+.sources div:not(.slits) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+}
+.sources dd {
+  margin: 0;
+  font-weight: 560;
+}
+.sources .slits {
+  grid-column: 1 / -1;
+}
+.sources + p {
+  margin-top: 1rem;
+}
+
+/* ------------------------------------------------------------------ the avatar at its largest */
+.herald[data-avatar] {
+  grid-template: "stage . ." 1fr "stage gate text" auto "stage level level" auto "stage . ." 1fr / minmax(0, 1.25fr) auto minmax(0, 1fr);
+  gap: 0 1.35rem;
+  margin-bottom: 0;
+}
+.herald[data-avatar] .herald-gate {
+  grid-area: gate;
+  align-self: start;
+  width: 4.75rem;
+  height: 6.05rem;
+}
+.herald[data-avatar] .herald-gate > span {
+  padding-top: 0.45rem;
+}
+.herald[data-avatar] .herald-text {
+  grid-area: text;
+}
+.herald[data-avatar] .herald-level {
+  grid-area: level;
+  margin-top: 2.25rem;
+}
+.herald-stage {
+  position: relative;
+  grid-area: stage;
+  display: grid;
+  justify-items: center;
+  height: 36.5rem;
+  margin-top: -1rem;
+}
+.herald-stage > svg {
+  height: 100%;
+}
+.gate-0 {
+  fill: var(--wall-f);
+  stroke: var(--line);
+}
+.gate-1 {
+  fill: var(--wall-l);
+  stroke: var(--iron);
+}
+.gate-2 {
+  fill: url("#gate-air");
+  stroke: var(--rim);
+}
+.gate-step {
+  fill: var(--stone-3);
+}
+.herald[data-avatar] + .moves {
+  margin-top: 1.9rem;
+}
+.forms + .profile-columns {
+  margin-top: 3.25rem;
+}
+
+/* ------------------------------------------------------------------ moves */
+.moves,
+.forms {
+  margin-top: 3.25rem;
+}
+.moves > h2 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+/* The figures stand in a row on the ledge below the stage. */
+.moves-list {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+}
+.moves-list button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 0.7rem;
+  color: var(--ash);
+  font-size: var(--t-sm);
+  line-height: 1.3;
+  text-align: center;
+  transition: color var(--quick);
+}
+.move-picture {
+  position: relative;
+  width: 100%;
+  height: 7rem;
+  margin-bottom: 0.65rem;
+  background: linear-gradient(180deg, var(--stone-3), var(--stone-1)) 0 100% / 100% 6px no-repeat;
+}
+.move-picture::before {
+  content: "";
+  position: absolute;
+  inset: 30% 0 6px;
+  background: radial-gradient(60% 90% at 50% 100%, color-mix(in oklab, var(--lit-3) 45%, transparent), transparent);
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+.move-picture .picture {
+  position: relative;
+  transform-origin: 50% 100%;
+  transition: transform var(--quick);
+}
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.moves-list button:not(:disabled):hover {
+  color: var(--bone);
+}
+.moves-list button:not(:disabled):hover .move-picture::before {
+  opacity: 1;
+}
+.moves-list button:not(:disabled):active .picture {
+  transform: scale(0.97);
+}
+.moves-list button:disabled {
+  color: var(--dust);
+  cursor: default;
+}
+:is(.moves-list, .forms-list) .small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--t-xs);
+}
+.moves-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.5rem;
+  margin-top: 1.75rem;
+}
+.moves-choices .choice[data-locked] {
+  color: var(--dust);
+  cursor: default;
+}
+.moves-choices .choice .small {
+  color: var(--dust);
+}
+
+/* ------------------------------------------------------------------ forms */
+.forms-note {
+  margin-bottom: 1rem;
+  max-width: 44rem;
+}
+.forms-list {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1.25rem 0.9rem;
+}
+.forms-list button {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: center;
+}
+.form-gate {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 134;
+  margin-bottom: 0.5rem;
+}
+.form-gate .arch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.form-gate .arch path {
+  fill: var(--stone-1);
+  stroke: var(--iron);
+  transition:
+    stroke var(--quick),
+    fill var(--quick);
+}
+.form-gate .picture {
+  position: relative;
+}
+.form-name {
+  font-weight: 560;
+}
+.forms-list [data-state="locked"] .form-name {
+  color: var(--ash);
+  font-weight: 400;
+}
+.forms-list button:hover .arch path {
+  stroke: var(--lit-2);
+}
+.forms-list [data-state="now"] .arch path {
+  fill: color-mix(in oklab, var(--lit-3) 22%, var(--stone-1));
+  stroke: var(--lit-2);
+}
+.forms-list [data-state="now"] .small {
+  color: var(--lit-2);
+}
+.forms-list [data-shown] .arch path {
+  stroke: var(--bone);
+}
+@media (width < 1100px) {
+  .moves-list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 0.75rem;
+  }
+  .herald[data-avatar] {
+    grid-template: "stage stage" auto "gate text" auto "level level" auto / auto minmax(0, 1fr);
+    row-gap: 1.5rem;
+  }
+  .herald[data-avatar] .herald-level {
+    margin-top: 0;
+  }
+  .herald[data-avatar] + .moves {
+    margin-top: 2.5rem;
+  }
+}
+@media (width < 760px) {
+  .moves-list,
+  .forms-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .forms-list {
+    gap: 1.1rem 0.6rem;
+  }
+  .herald-stage {
+    height: 27rem;
+    margin-top: 0;
+  }
+  .move-picture {
+    height: 6.25rem;
+  }
+}

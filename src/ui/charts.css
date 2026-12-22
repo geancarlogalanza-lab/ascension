@@ -1,0 +1,205 @@
+/* ------------------------------------------------------------------ frame */
+.chart header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+.chart h2 {
+  font-size: var(--t-xl);
+}
+.chart header p {
+  max-width: 38rem;
+  margin-top: 0.25rem;
+}
+.chart header .btn {
+  margin: -0.35rem -0.7rem 0 0;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-bottom: 0.75rem;
+  color: var(--ash);
+  font-size: var(--t-sm);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.legend i {
+  flex: none;
+  width: 0.65rem;
+  height: 0.85rem;
+  background: var(--mark);
+  clip-path: polygon(0 100%, 0 40%, 14% 18%, 50% 0, 86% 18%, 100% 40%, 100% 100%);
+}
+.legend [data-mark="rested"] {
+  background: var(--mark-rest);
+}
+.legend [data-mark="line"] {
+  width: 1.25rem;
+  height: 2px;
+  clip-path: none;
+}
+.legend [data-mark="record"] {
+  width: 0.65rem;
+  height: 0.65rem;
+  clip-path: none;
+  border-radius: 50%;
+}
+.legend [data-mark="estimate"] {
+  width: 1.4rem;
+  height: 2px;
+  clip-path: none;
+  background: repeating-linear-gradient(90deg, var(--ash) 0 6px, transparent 6px 10px);
+}
+
+/* ------------------------------------------------------------------ plot */
+.chart-body {
+  position: relative;
+  display: flex;
+}
+.chart-axis {
+  flex: none;
+}
+.chart-body text {
+  fill: var(--ash);
+  font-family: var(--text);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-body .chart-value {
+  fill: var(--bone);
+  font-size: 14px;
+  font-weight: 560;
+}
+.chart-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.chart-scroll[data-scrolls] {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.plot {
+  cursor: crosshair;
+  outline-offset: -2px;
+}
+.chart-scroll:not([data-scrolls]) .plot {
+  touch-action: pan-y;
+}
+.chart-grid {
+  stroke: var(--line);
+}
+.chart-base {
+  stroke: var(--iron);
+}
+.mark {
+  fill: var(--mark);
+}
+.mark-rest {
+  fill: var(--mark-rest);
+}
+.mark-lift {
+  fill: var(--lit-2);
+}
+.chart-lift {
+  fill: var(--bone);
+  opacity: 0.09;
+}
+.chart-cross {
+  stroke: var(--ash);
+}
+.line,
+.line-estimate {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.line-estimate {
+  stroke: var(--ash);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.dot,
+.dot-plain,
+.dot-lift,
+.dot-estimate {
+  fill: var(--mark);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+.dot {
+  fill: var(--lit-2);
+}
+.dot-lift {
+  fill: var(--lit-1);
+}
+.dot-estimate {
+  fill: var(--ash);
+}
+.tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.1rem;
+  width: max-content;
+  max-width: 11.5rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--stone-3);
+  border: 1px solid var(--iron);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 28px -8px #000;
+  font-size: var(--t-sm);
+  line-height: 1.3;
+  color: var(--ash);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+.tip[hidden] {
+  display: none;
+}
+.tip b {
+  color: var(--bone);
+  font-weight: 620;
+}
+.tip .tip-key {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.tip .tip-key::before {
+  content: "";
+  width: 0.7rem;
+  height: 2px;
+  background: var(--mark);
+}
+.tip .tip-key[data-mark="rested"]::before {
+  background: var(--mark-rest);
+}
+.tip .tip-key[data-mark="estimate"]::before {
+  background: repeating-linear-gradient(90deg, var(--ash) 0 4px, transparent 4px 6px);
+}
+
+/* ------------------------------------------------------------------ in a list */
+.spark {
+  display: block;
+  width: 96px;
+  height: 28px;
+  flex: none;
+}
+.spark path {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.spark circle {
+  fill: var(--lit-2);
+}

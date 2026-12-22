@@ -1,0 +1,388 @@
+/* ------------------------------------------------------------------ the frame around every page */
+/* It takes focus when the page changes, so a screen reader starts there. That is not something to outline. */
+main {
+  /* The light around the avatar may reach past the edge of the screen, but never makes the page wider. */
+  overflow-x: clip;
+}
+.page {
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: 1.5rem var(--gutter) 3rem;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-block: 0.75rem 1.5rem;
+}
+.page-head h1 {
+  font-size: clamp(2.5rem, 1.9rem + 2.4vw, var(--t-3xl));
+  font-weight: 300;
+}
+.page-head p {
+  max-width: 38rem;
+  margin-top: 0.4rem;
+}
+/* With the avatar beside it, the heading stands on a ledge, and so does the avatar. */
+.page-head[data-avatar] {
+  display: grid;
+  grid-template: "text avatar" 1fr "actions avatar" auto "ledge ledge" auto / minmax(0, 1fr) auto;
+  gap: 0 1.5rem;
+  padding-block: 0.75rem 0;
+  margin-bottom: 1.75rem;
+}
+.page-head[data-avatar]::after {
+  content: "";
+  grid-area: ledge;
+  height: 6px;
+  border-top: 1px solid var(--iron);
+  background: linear-gradient(180deg, var(--stone-3), var(--stone-1));
+}
+.page-head[data-avatar] > div:first-child {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  padding-bottom: 1.15rem;
+}
+.page-head[data-avatar] .page-actions {
+  position: relative;
+  z-index: 1;
+  grid-area: actions;
+  padding-bottom: 1.25rem;
+}
+@media (width < 640px) {
+  .page-head[data-avatar] {
+    grid-template: "text avatar" 1fr "ledge ledge" auto "actions actions" auto / minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    margin-bottom: 1.35rem;
+  }
+  .page-head[data-avatar] > div:first-child {
+    align-self: end;
+  }
+  .page-head[data-avatar] .page-actions {
+    padding-block: 1rem 0;
+  }
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+.section-head h2 {
+  font-size: var(--t-xl);
+}
+.link {
+  color: var(--ash);
+  font-size: var(--t-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--iron);
+  text-underline-offset: 0.25em;
+  transition: color var(--quick);
+}
+.link:hover {
+  color: var(--bone);
+  text-decoration-color: currentColor;
+}
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(-200%);
+}
+.skip:focus-visible {
+  transform: none;
+}
+.opening {
+  min-height: 100dvh;
+}
+.failed {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.25rem;
+  min-height: 100dvh;
+  max-width: 36rem;
+}
+.failed h1 {
+  font-size: var(--t-3xl);
+}
+.sample {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem var(--gutter);
+  background: var(--rest-deep);
+  color: #d3ebe3;
+  font-size: var(--t-sm);
+}
+@media (width < 760px) {
+  .sample span {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ phone: a dock within thumb reach */
+.side {
+  display: none;
+}
+.dock {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0 0;
+  background: var(--stone-1);
+  border-top: 1px solid var(--rim);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.dock ul {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.dock a,
+.dock li:not(.dock-log) button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  height: 4rem;
+  color: var(--ash);
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+.dock [aria-current] {
+  color: var(--bone);
+}
+.dock [aria-current] .icon {
+  color: var(--lit-2);
+}
+.dock [aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 2.25rem;
+  height: 2px;
+  background: var(--lit-2);
+}
+.dock-log {
+  display: grid;
+  justify-items: center;
+}
+.dock-log button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.875rem;
+  height: 4.5rem;
+  margin-top: -0.75rem;
+  color: var(--lit-1);
+}
+.dock-log svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dock-log path {
+  stroke-linejoin: miter;
+}
+.dock-log svg:first-child path {
+  fill: var(--stone-3);
+  stroke: color-mix(in oklab, var(--lit-2) 75%, var(--iron));
+  stroke-width: 1.5;
+}
+.dock-log .icon {
+  position: relative;
+  margin-top: 0.35rem;
+}
+.dock-log button:active {
+  transform: translateY(1px);
+}
+.more {
+  display: grid;
+  gap: 0.25rem;
+}
+.more a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding-inline: 0.5rem;
+  font-size: var(--t-lg);
+  border-radius: var(--radius);
+}
+.more a .icon {
+  color: var(--ash);
+}
+.more a:active {
+  background: var(--stone-3);
+}
+.more [aria-current] .icon {
+  color: var(--lit-2);
+}
+@media (width < 760px) {
+  :root {
+    --dock: calc(4rem + env(safe-area-inset-bottom));
+  }
+  .app {
+    padding-bottom: calc(var(--dock) + 0.75rem);
+  }
+}
+
+/* ------------------------------------------------------------------ tablet: a rail. desktop: a full side */
+@media (width >= 760px) {
+  :root {
+    --nav: 6.25rem;
+    --gutter: 2rem;
+  }
+  .app {
+    padding-left: var(--nav);
+  }
+  .dock {
+    display: none;
+  }
+  .side {
+    position: fixed;
+    z-index: 5;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: var(--nav);
+    padding: 1.25rem 0.6rem 1.25rem;
+    background: var(--stone-1);
+    border-right: 1px solid var(--line);
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
+  .wordmark {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    color: var(--lit-2);
+  }
+  .wordmark span,
+  .side-log span,
+  .side-level span {
+    display: none;
+  }
+  .side-log {
+    width: 3.25rem;
+    min-height: 3.25rem;
+    margin-inline: auto;
+    padding: 0;
+  }
+  .side-log .icon {
+    margin: 0;
+    color: var(--lit-2);
+  }
+  .side nav ul {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .side nav a {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    padding: 0.65rem 0.1rem;
+    border-radius: var(--radius);
+    color: var(--ash);
+    font-size: 0.8125rem;
+    line-height: 1.1;
+    text-align: center;
+    transition:
+      color var(--quick),
+      background-color var(--quick);
+  }
+  .side nav a:hover {
+    color: var(--bone);
+    background: var(--stone-2);
+  }
+  .side nav [aria-current] {
+    color: var(--bone);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--lit-3) 24%, var(--stone-2)), var(--stone-2) 70%);
+  }
+  .side nav [aria-current] .icon {
+    color: var(--lit-2);
+  }
+  .side-level {
+    display: grid;
+    place-items: center;
+    margin-top: auto;
+  }
+}
+@media (width >= 1180px) {
+  :root {
+    --nav: 15rem;
+    --gutter: 2.75rem;
+  }
+  .side {
+    gap: 1.35rem;
+    padding: 1.5rem 1rem 1.25rem;
+  }
+  .wordmark {
+    justify-items: start;
+    padding-left: 0.75rem;
+    font-size: 1.95rem;
+    font-weight: 320;
+  }
+  .wordmark span,
+  .side-log span,
+  .side-level span {
+    display: initial;
+  }
+  .wordmark span {
+    color: var(--bone);
+  }
+  .wordmark .icon {
+    display: none;
+  }
+  .side-log {
+    width: 100%;
+    min-height: 2.875rem;
+  }
+  .side-log .icon {
+    margin-left: -0.35rem;
+  }
+  .side nav a {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-size: var(--t-md);
+    text-align: left;
+  }
+  .side-level {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: stretch;
+    gap: 0.75rem;
+    padding: 0.75rem 0.65rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .side-level b {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 560;
+  }
+  .side-level .slits {
+    --slit: 11px;
+  }
+}

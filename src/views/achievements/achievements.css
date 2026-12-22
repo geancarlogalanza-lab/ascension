@@ -1,0 +1,130 @@
+/* ------------------------------------------------------------------ alcoves along a wall */
+.relic-filter {
+  margin-bottom: 1.75rem;
+}
+.gallery + .gallery {
+  margin-top: 2.75rem;
+}
+.gallery {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34rem;
+}
+.gallery h2 {
+  font-size: var(--t-xl);
+  margin-bottom: 1rem;
+}
+/* No gap between them, so the ledges join into one shelf. */
+.gallery ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 33.3%), 1fr));
+  row-gap: 1.75rem;
+}
+.alcove {
+  display: grid;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  line-height: 1.25;
+}
+.alcove .niche {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.7rem;
+}
+.niche-relic {
+  overflow: visible;
+}
+.alcove .niche-relic {
+  transition: transform 260ms var(--ease);
+}
+.alcove:hover .niche-relic {
+  transform: translateY(-4px);
+}
+.alcove-name {
+  padding-inline: 0.4rem;
+  font-weight: 560;
+}
+.alcove-note {
+  padding: 0.1rem 0.4rem 0;
+  color: var(--ash);
+  font-size: var(--t-sm);
+}
+.alcove[data-locked] .alcove-name {
+  color: var(--ash);
+  font-weight: 460;
+}
+@media (width < 760px) {
+  .alcove-name {
+    font-size: var(--t-sm);
+  }
+  .alcove-note {
+    font-size: var(--t-xs);
+  }
+}
+
+/* ------------------------------------------------------------------ one of them */
+.relic-sheet {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 10.5rem) 1fr;
+  gap: 1.35rem;
+  align-items: center;
+}
+.relic-sheet > div {
+  display: grid;
+  gap: 0.6rem;
+}
+.relic-rarity {
+  font-weight: 620;
+}
+.relic-words {
+  font-size: var(--t-lg);
+  line-height: 1.3;
+}
+.relic-progress {
+  display: grid;
+  gap: 0.35rem;
+}
+.relic-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.35rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+  color: var(--ash);
+}
+.relic-title .display {
+  display: block;
+  font-size: 1.5rem;
+  color: var(--lit-2);
+}
+
+/* ------------------------------------------------------------------ making one */
+.forge {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 1.25rem;
+  align-items: center;
+}
+.forge .stack {
+  gap: 0.9rem;
+}
+.metal {
+  width: 0.85rem;
+  height: 1.05rem;
+  clip-path: polygon(0 100%, 0 42%, 12% 20%, 50% 0, 88% 20%, 100% 42%, 100% 100%);
+}
+@media (width < 480px) {
+  .forge {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .forge .niche {
+    width: 8rem;
+  }
+  .forge .stack {
+    width: 100%;
+  }
+}

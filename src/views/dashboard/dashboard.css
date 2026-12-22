@@ -1,0 +1,383 @@
+/* ------------------------------------------------------------------ the status screen */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--stone-1), var(--ground) 70%);
+}
+.hero-scene {
+  position: absolute;
+  pointer-events: none;
+}
+.hero-scene::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  border-radius: 50%;
+  background: var(--moon);
+  border: 1px solid var(--line);
+}
+.hero-scene::after {
+  content: "";
+  position: absolute;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lit-2) 30%, transparent), transparent);
+  opacity: var(--glow);
+  transition: opacity 900ms;
+}
+.hero-text {
+  position: relative;
+  z-index: 2;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.player h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3rem);
+  font-weight: 320;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+/* Follows the last word, and never makes its line taller. */
+.player h1 .btn {
+  margin: -1rem 0 -1rem 0.15rem;
+  vertical-align: 0.05em;
+}
+.player-title {
+  font-size: 1.5rem;
+  color: var(--lit-2);
+}
+.player-motto {
+  max-width: 27rem;
+  margin-top: 0.2rem;
+  color: var(--ash);
+}
+.crest .arch {
+  width: 4.25rem;
+  height: 5.25rem;
+}
+.crest .relic {
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-top: 0.7rem;
+}
+
+.level-number {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--ash);
+}
+.level-number span {
+  font-size: 1.75rem;
+}
+.level-number b {
+  font-weight: 240;
+  font-size: clamp(8.5rem, 5rem + 12vw, 13.5rem);
+  font-variant-numeric: lining-nums;
+  line-height: 0.74;
+  letter-spacing: -0.01em;
+  color: color-mix(in oklab, var(--lit-1) 45%, var(--lit-2));
+}
+.level .slits {
+  max-width: 27rem;
+}
+.level-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
+  margin-top: 1rem;
+}
+.level-facts dt {
+  color: var(--ash);
+  font-size: var(--t-sm);
+}
+.level-facts dd {
+  margin: 0;
+  font-weight: 560;
+}
+.level-frozen {
+  display: flex;
+  gap: 0.55rem;
+  max-width: 27rem;
+  margin-top: 1rem;
+  color: #b9d5e7;
+}
+.level-frozen .icon {
+  flex: none;
+  margin-top: 0.1rem;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.hero-actions [aria-pressed="true"] .icon {
+  color: var(--rest);
+}
+
+/* Phone: the tower stands behind the words, off to the right. */
+@media (width < 760px) {
+  .hero-text {
+    display: grid;
+    gap: 1.35rem;
+    padding: 1.15rem var(--gutter) 1.5rem;
+  }
+  .hero-scene {
+    top: 4.35rem;
+    right: -3.9rem;
+    width: 18.25rem;
+    height: 18.85rem;
+  }
+  .hero-scene::before {
+    top: 0.75rem;
+    width: 10.25rem;
+    height: 10.25rem;
+    margin-left: -5.125rem;
+  }
+  .hero-scene::after {
+    inset: 56% 10% 2%;
+  }
+  .hero-scene:has(.avatar)::before {
+    top: -2.4rem;
+    width: 13.5rem;
+    height: 13.5rem;
+    margin-left: -6.75rem;
+  }
+  /* It stands on the progress bar, so it ends where the current floor does. */
+  .hero .spire-tower {
+    -webkit-mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.5) 20%, #000 55%, #000 78%, transparent 82%);
+    mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.5) 20%, #000 55%, #000 78%, transparent 82%);
+  }
+  .hero .spire-gate {
+    display: none;
+  }
+  /* However long the name and the motto are, the feet stay on the bar. */
+  @supports (bottom: anchor(--floor top)) {
+    .hero .level .slits {
+      anchor-name: --floor;
+    }
+    .hero:has(.level .slits) .hero-scene {
+      top: auto;
+      bottom: calc(anchor(--floor top) - 2.85rem);
+    }
+  }
+  .player :is(h1, p) {
+    text-shadow: 0 0 0.2rem var(--ground), 0 0 0.7rem var(--ground);
+  }
+  .level-number {
+    padding-top: 1.75rem;
+  }
+  .level .slits {
+    margin-top: 1.95rem;
+  }
+  .level-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero-actions .btn {
+    flex: 1 1 8.5rem;
+  }
+}
+@media (760px <= width < 940px) {
+  .level :is(.slits, .level-facts) {
+    max-width: 21.5rem;
+  }
+  .player-motto {
+    max-width: 16.5rem;
+  }
+}
+@media (width >= 760px) {
+  .hero {
+    min-height: 40rem;
+  }
+  .hero-text {
+    display: grid;
+    align-content: space-between;
+    gap: 1.75rem;
+    min-height: 40rem;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding: 2.25rem var(--gutter) 2.5rem;
+  }
+  .hero-scene {
+    top: 0;
+    right: max(0rem, calc(50% - 38rem));
+    width: 38.75rem;
+    height: 40rem;
+  }
+  .hero-scene::before {
+    top: 0.75rem;
+    width: 22.25rem;
+    height: 22.25rem;
+    margin-left: -11.125rem;
+  }
+  .hero-scene::after {
+    inset: 53% 13% 6%;
+  }
+  .level-number b {
+    margin-block: 0 1.1rem;
+  }
+}
+@media (760px <= width < 1040px) {
+  .hero-scene {
+    right: -9rem;
+  }
+  .hero .spire-gate {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ below it */
+.dash {
+  display: grid;
+  gap: 2.5rem;
+  padding-top: 1.75rem;
+}
+
+.watch {
+  display: grid;
+}
+.watch-part {
+  display: flex;
+  gap: 1.1rem 1.4rem;
+  padding: 1.25rem;
+}
+.watch-part + .watch-part {
+  border-top: 1px solid var(--line);
+}
+.watch-text {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.watch-text h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--t-lg);
+  font-weight: 580;
+  line-height: 1.25;
+}
+.watch-text p {
+  color: var(--ash);
+}
+.watch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+  margin-top: 0.25rem;
+}
+.watch-actions .link {
+  min-height: 2rem;
+}
+.watch-days {
+  display: flex;
+  gap: 0.45rem;
+}
+.watch-days li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.35rem;
+  color: var(--ash);
+  font-size: var(--t-xs);
+}
+.watch-days .arch {
+  width: 2.1rem;
+  height: 3.1rem;
+}
+.watch-days [data-state="lit"] path {
+  fill: var(--lit-2);
+  stroke: var(--lit-1);
+}
+.watch-days [data-state="today"] path {
+  fill: color-mix(in oklab, var(--lit-3) 60%, var(--ground));
+  stroke: var(--lit-2);
+}
+[data-state="warning"] h2 .icon {
+  color: var(--warn);
+}
+[data-state="lapsed"] h2 .icon {
+  color: var(--harm);
+}
+.watch-flame {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: start;
+  color: var(--lit-2);
+}
+.watch-flame b {
+  font-size: 3rem;
+  font-weight: 280;
+  line-height: 0.9;
+  color: var(--bone);
+}
+.watch-flame[data-out] {
+  color: var(--dust);
+}
+@media (width >= 1040px) {
+  .watch:has(.watch-part + .watch-part) {
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .watch-part {
+    padding: 1.5rem;
+  }
+  .watch-part + .watch-part {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+@media (width < 480px) {
+  .watch-part:not(.watch-streak) {
+    flex-direction: column;
+  }
+}
+
+.dash-columns {
+  display: grid;
+  gap: 2.5rem 3.5rem;
+}
+.dash-side {
+  display: grid;
+  align-content: start;
+  gap: 2.5rem;
+  min-width: 0;
+}
+@media (width >= 1040px) {
+  .dash-columns {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+.relic-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.relic-row button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  line-height: 1.2;
+}
+.relic-row .niche {
+  width: 100%;
+  max-width: 7rem;
+  transition: transform 220ms var(--ease);
+}
+.relic-row button:hover .niche {
+  transform: translateY(-3px);
+}
+.relic-next span:first-of-type {
+  color: var(--ash);
+}

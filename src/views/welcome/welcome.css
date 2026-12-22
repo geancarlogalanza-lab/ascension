@@ -1,0 +1,103 @@
+.welcome {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--stone-1), var(--ground) 70%);
+}
+.welcome-scene {
+  position: absolute;
+  pointer-events: none;
+}
+.welcome-scene::before {
+  content: "";
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  width: 57%;
+  aspect-ratio: 1;
+  margin-left: -28.5%;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--moon);
+}
+.welcome-text {
+  position: relative;
+  display: grid;
+  gap: 2rem;
+  max-width: 27rem;
+}
+.welcome h1 {
+  font-size: clamp(3.75rem, 2.5rem + 5vw, 5.75rem);
+  font-weight: 280;
+  line-height: 0.95;
+}
+.welcome-lead {
+  margin-block: 1.1rem 0.6rem;
+  font-size: var(--t-xl);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.welcome form {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+.welcome form > :is(.field, .welcome-parts) {
+  width: 100%;
+}
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  width: 100%;
+}
+.welcome-actions .btn {
+  flex: 1 0 auto;
+  min-height: 3.25rem;
+}
+.welcome-parts {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.welcome-parts legend {
+  padding: 0 0 0.35rem;
+  font-size: var(--t-lg);
+  font-weight: 580;
+}
+.welcome-parts legend .small {
+  display: block;
+  font-weight: 400;
+}
+
+@media (width < 860px) {
+  .welcome-scene {
+    top: -1rem;
+    left: 50%;
+    width: 23rem;
+    aspect-ratio: 620 / 640;
+    transform: translateX(-50%);
+  }
+  .welcome-text {
+    margin-inline: auto;
+    padding: 19.5rem var(--gutter) calc(2rem + env(safe-area-inset-bottom));
+  }
+}
+@media (width >= 860px) {
+  .welcome {
+    display: grid;
+    align-content: center;
+  }
+  .welcome-text {
+    width: 27rem;
+    margin-left: max(var(--gutter), calc(50vw - 34rem));
+    padding-block: 3rem;
+  }
+  .welcome-scene {
+    top: 50%;
+    left: max(calc(var(--gutter) + 27rem), calc(50vw - 5rem));
+    height: min(100dvh, 62rem);
+    aspect-ratio: 620 / 640;
+    transform: translateY(-50%);
+  }
+}

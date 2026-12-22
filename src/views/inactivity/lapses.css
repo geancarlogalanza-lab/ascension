@@ -1,0 +1,68 @@
+.rule {
+  display: grid;
+  gap: 1.25rem;
+}
+.rule ol {
+  display: grid;
+  gap: 0.9rem;
+}
+.rule ol li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 1rem;
+}
+.rule .arch {
+  width: 2.5rem;
+  height: 3.4rem;
+}
+/* The light goes out as the days pass. */
+.rule [data-state="far"] path {
+  fill: var(--lit-2);
+  stroke: var(--lit-1);
+}
+.rule [data-state="near"] path {
+  fill: color-mix(in oklab, var(--lit-3) 60%, var(--ground));
+  stroke: var(--lit-3);
+}
+.rule h3 {
+  font-weight: 620;
+}
+.lapses > h3 {
+  margin-bottom: 0.35rem;
+  font-size: var(--t-xl);
+}
+.lapses > ul > li {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding-block: 1.1rem;
+}
+.lapses h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: var(--t-lg);
+  font-weight: 580;
+}
+.lapses li p,
+.lapses li ul {
+  color: var(--ash);
+}
+.lapses li ul li {
+  position: relative;
+  padding-left: 1.1rem;
+  color: var(--bone);
+}
+.lapses li ul li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.55em;
+  width: 0.35rem;
+  height: 0.35rem;
+  background: var(--ash);
+  transform: rotate(45deg);
+}
+.lapses .btn {
+  margin-top: 0.25rem;
+}

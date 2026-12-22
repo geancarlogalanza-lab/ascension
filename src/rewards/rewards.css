@@ -1,0 +1,544 @@
+.embers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ what XP is made of */
+.gain-line {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  font-size: var(--t-sm);
+  white-space: nowrap;
+}
+.gain-line .slits {
+  flex: 1;
+}
+.gain-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1.25rem;
+  color: var(--ash);
+  font-size: var(--t-sm);
+}
+
+/* ------------------------------------------------------------------ plain XP */
+.ribbon {
+  position: fixed;
+  inset: 0.85rem 0 auto var(--nav);
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(25rem, calc(100vw - 1.5rem));
+  height: auto;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 1.15rem;
+  border: 1px solid var(--iron);
+  border-radius: var(--radius);
+  background: var(--stone-2);
+  box-shadow: 0 18px 44px -14px #000;
+  color: var(--bone);
+  text-align: center;
+  overflow: visible;
+  cursor: pointer;
+  animation: ribbon-in 420ms var(--ease);
+  transition: opacity 240ms;
+}
+.ribbon[data-leaving] {
+  opacity: 0;
+}
+.ribbon .embers {
+  inset: -5rem -3rem -1rem;
+  width: calc(100% + 6rem);
+  height: calc(100% + 6rem);
+}
+.ribbon-amount {
+  color: var(--lit-2);
+  font-size: var(--t-lg);
+  font-weight: 560;
+}
+.ribbon-amount b {
+  font-size: 2.75rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 320;
+  line-height: 0.9;
+}
+.ribbon[data-held] .ribbon-amount {
+  color: #a9c8dc;
+}
+@keyframes ribbon-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+/* ------------------------------------------------------------------ the whole screen */
+.rite[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.rite {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--bone);
+  opacity: 0;
+  transition: opacity 240ms;
+  cursor: pointer;
+}
+.rite[data-shown] {
+  opacity: 1;
+}
+.rite::backdrop {
+  background: none;
+}
+/* The text takes the room it needs, and the tower stands in what is left. It is taller than that, so
+   the last finished floor ends right above the text and the older ones go dark behind it. */
+.rite-scene {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: center;
+  height: 182%;
+  aspect-ratio: 8 / 9;
+}
+.rite-moon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+  margin-left: -31%;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--moon);
+}
+/* The new floor lights up the sky behind it, once, and then keeps a little of that light. */
+.rite-dawn {
+  position: absolute;
+  top: 39%;
+  left: 50%;
+  width: 130%;
+  aspect-ratio: 1.3;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lit-2) 62%, transparent), color-mix(in oklab, var(--lit-3) 26%, transparent) 42%, transparent);
+  opacity: 0.3;
+  transform: translate(-50%, -50%);
+  animation: dawn 1700ms 1080ms ease-out both;
+}
+@keyframes dawn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  26% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.3;
+    transform: translate(-50%, -50%);
+  }
+}
+/* Scaling towards the vanishing point puts the floor above exactly where the old one was. */
+.rite-climb {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% var(--from-y);
+  animation: climb 1450ms cubic-bezier(0.6, 0, 0.15, 1) both;
+}
+.rite .spire-tower {
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.rite .spire-window {
+  transition: opacity 420ms calc(var(--i) * 90ms);
+}
+/* Fades the tower out above and behind the words, without a mask that would be redrawn all the way up. */
+.rite-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0 -60vw -2rem;
+  background: linear-gradient(180deg, var(--ground), transparent 24%, transparent 42%, color-mix(in oklab, var(--ground) 86%, transparent) 53%, var(--ground) 66%);
+}
+.rite-scene .embers {
+  z-index: 1;
+}
+/* On the ledge of the new floor. The tower sinks past it, so it is the avatar that rises. */
+.rite-scene .avatar {
+  position: absolute;
+  z-index: 1;
+  top: -3.9%;
+  left: 50%;
+  width: min(100%, 100vw);
+  height: 52.7%;
+  transform: translateX(-50%);
+}
+.rite-scene .avatar::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  height: 78%;
+  aspect-ratio: 0.72;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--ground) 74%, transparent), color-mix(in oklab, var(--ground) 50%, transparent) 55%, transparent);
+}
+@keyframes climb {
+  from {
+    transform: scale(var(--start));
+  }
+}
+
+.rite-text {
+  position: relative;
+  z-index: 2;
+  grid-area: 2 / 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 0 var(--gutter) calc(clamp(1.75rem, 7dvh, 4.5rem) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.rite-level {
+  display: grid;
+  justify-items: center;
+  font-size: 1.875rem;
+  color: var(--ash);
+}
+.rite-number {
+  position: relative;
+  color: color-mix(in oklab, var(--lit-1) 45%, var(--lit-2));
+}
+.rite-number b {
+  display: block;
+  font-size: clamp(5.5rem, 21dvh, 12rem);
+  font-weight: 240;
+  font-variant-numeric: lining-nums;
+  line-height: 0.82;
+}
+.rite-old {
+  position: absolute;
+  inset: 0;
+  animation: sink 460ms 380ms ease-in both;
+}
+.rite-new {
+  animation: settle 760ms 820ms var(--ease) both;
+}
+.rite-rest {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  animation: fade-in 480ms 1350ms both;
+}
+.rite-rank {
+  color: var(--ash);
+}
+.rite-rank .display {
+  display: block;
+  color: var(--lit-2);
+  font-size: 2.625rem;
+}
+.rite-rest .xp {
+  font-size: var(--t-lg);
+}
+.rite-rest .gain-parts .xp {
+  font-size: inherit;
+}
+.rite .btn {
+  min-width: 11rem;
+  margin-top: 0.75rem;
+}
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (height < 700px) {
+  .rite-text {
+    gap: 0.5rem;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+  .rite-level {
+    font-size: var(--t-xl);
+  }
+  .rite-rest {
+    gap: 0.3rem;
+  }
+  .rite-rank .display {
+    font-size: 2rem;
+  }
+  .rite .btn {
+    margin-top: 0.35rem;
+  }
+}
+@media (height < 500px) and (orientation: landscape) {
+  .rite[open] {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .rite-scene {
+    height: 165%;
+  }
+  .rite-text {
+    grid-area: 1 / 2;
+    align-content: safe center;
+    padding-block: 0.75rem;
+  }
+  .spoils {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+}
+
+/* ------------------------------------------------------------------ what was unlocked */
+.spoils {
+  position: relative;
+  grid-area: 1 / 1 / 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  justify-items: center;
+  gap: 2.25rem;
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  padding: 2rem var(--gutter) 0;
+  text-align: center;
+  background: radial-gradient(60rem 34rem at 50% 38%, var(--stone-2), transparent);
+}
+.spoils ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem 2.75rem;
+  max-width: 62rem;
+}
+.spoils li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.35rem;
+  width: 15rem;
+}
+.spoils [data-count="1"] li {
+  width: min(24rem, 100%);
+}
+.spoils h2 {
+  font-size: 1.75rem;
+  animation: fade-in 420ms calc(700ms + var(--i) * 160ms) both;
+}
+.spoils [data-count="1"] h2 {
+  font-size: clamp(2.5rem, 2rem + 2vw, 3.25rem);
+}
+.spoils li p {
+  animation: fade-in 420ms calc(820ms + var(--i) * 160ms) both;
+}
+.spoil-worth {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.6rem;
+}
+.spoil-title {
+  color: var(--lit-2);
+  font-size: 1.25rem;
+}
+/* Stays in reach when there is more to see than fits. */
+.spoils-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  width: min(24rem, 100%);
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  animation: fade-in 420ms 900ms both;
+}
+.spoils-gain {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+.spoils-gain > .xp {
+  font-size: 1.5rem;
+}
+
+.prize {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  margin-bottom: 0.75rem;
+}
+.spoils [data-count="1"] .prize {
+  width: clamp(10rem, 30dvh, 14rem);
+}
+.prize svg {
+  width: 100%;
+  height: auto;
+}
+.prize-flash {
+  position: absolute;
+  inset: -45%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lit-1) 80%, transparent), color-mix(in oklab, var(--lit-2) 26%, transparent) 38%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 900ms calc(480ms + var(--i) * 160ms) ease-out;
+}
+@keyframes flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+/* A relic stands in the dark, then the light reaches it. */
+.prize > .niche {
+  grid-area: 1 / 1;
+}
+.prize-lit {
+  animation: fade-in 340ms calc(520ms + var(--i) * 160ms) both;
+}
+.prize-lit .niche-relic {
+  animation: lift 720ms calc(520ms + var(--i) * 160ms) var(--ease) both;
+}
+@keyframes lift {
+  from {
+    transform: translateY(9px);
+  }
+}
+/* The sun comes up behind the summit. */
+.summit-sky {
+  animation: fade-in 900ms calc(200ms + var(--i) * 160ms) both;
+}
+.summit-sun {
+  animation: rise 1200ms calc(200ms + var(--i) * 160ms) cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+.summit-flag {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: raise 420ms calc(1050ms + var(--i) * 160ms) var(--ease) both;
+}
+.prize-flash[data-kind="milestone"] {
+  animation-delay: calc(820ms + var(--i) * 160ms);
+}
+@keyframes rise {
+  from {
+    transform: translateY(66px);
+  }
+}
+@keyframes raise {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* Two blades meet. */
+.blade {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.blade-left {
+  transform: rotate(-40deg);
+  animation: blade-left 440ms calc(120ms + var(--i) * 160ms) cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+.blade-right {
+  transform: rotate(40deg);
+  animation: blade-right 440ms calc(120ms + var(--i) * 160ms) cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+.blades-glow {
+  animation: fade-in 300ms calc(540ms + var(--i) * 160ms) both;
+}
+@keyframes blade-left {
+  from {
+    opacity: 0;
+    transform: translate(34px, 26px) rotate(-64deg);
+  }
+}
+@keyframes blade-right {
+  from {
+    opacity: 0;
+    transform: translate(-34px, 26px) rotate(64deg);
+  }
+}
+@media (width < 560px) {
+  .spoils {
+    gap: 1.5rem;
+  }
+  .spoils-foot {
+    width: calc(100% + 2 * var(--gutter));
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 1.25rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--ground) 1.5rem);
+  }
+  .spoils ul {
+    gap: 1.5rem 1rem;
+  }
+  .spoils ul:not([data-count="1"]) li {
+    width: calc(50% - 0.5rem);
+  }
+  .spoils ul:not([data-count="1"]) .prize {
+    width: 6.5rem;
+  }
+  .spoils ul:not([data-count="1"]) h2 {
+    font-size: 1.4rem;
+  }
+  .spoils ul:not([data-count="1"], [data-count="2"]) .spoil-words {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ calm: things appear, nothing travels */
+[data-motion="calm"] .ribbon,
+[data-motion="calm"] .rite-new,
+[data-motion="calm"] :is(.niche-relic, .summit-sun, .summit-flag, .blade) {
+  animation-name: fade-in;
+}
+[data-motion="calm"] :is(.rite-climb, .prize-flash) {
+  animation: none;
+}
+[data-motion="calm"] .rite-dawn {
+  animation: none;
+}
+[data-motion="calm"] .rite-old {
+  animation-name: fade-out;
+}
+[data-motion="calm"] :is(.rite-new, .rite-old, .rite-rest) {
+  animation-delay: 150ms;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
