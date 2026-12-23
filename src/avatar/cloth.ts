@@ -1,5 +1,5 @@
-import { mix, type Point } from "./math.ts";
-import type { Form } from "./forms.ts";
+import { clamp, mix, type Point } from "./math.ts";
+import type { Look } from "./looks.ts";
 import { SHOULDER, type Limb, type Skeleton } from "./rig.ts";
 import type { Pose } from "./pose.ts";
 
@@ -54,9 +54,18 @@ export class Strand {
     }
   }
 
-  /** Lies on the floor instead of passing through it. */
+  /** Lies on the floor in folds instead of passing through it, and spreads the way it was going. */
   rest(floor: number): void {
-    for (let i = 1; i < this.count; i++) if (this.y[i]! > floor) this.y[i] = floor;
+    const { x, y, count } = this;
+    const piece = Math.hypot(x[1]! - x[0]!, y[1]! - y[0]!);
+    for (let i = 1; i < count; i++) {
+      if (y[i]! <= floor) continue;
+      y[i] = floor;
+      const high = Math.min(piece, Math.abs(floor - y[i - 1]!));
+      const out = Math.sqrt(piece * piece - high * high) * 0.45;
+      const way = x[i]! - x[i - 1]!;
+      x[i] = x[i - 1]! + (way < 0 ? -out : out);
+    }
   }
 
   /** Keeps a point on its own side of a leg. */
@@ -87,33 +96,49 @@ export class Cloth {
   readonly farSide = new Strand(7);
   readonly back = new Strand(7);
   readonly sash = [new Strand(6), new Strand(6)];
+  /** The inner and the outer side of the cape. */
+  readonly cape = [new Strand(9), new Strand(9)] as const;
 
-  step(bones: Skeleton, pose: Pose, form: Form, time: number, still = false): void {
+  step(bones: Skeleton, pose: Pose, look: Look, time: number, still = false): void {
     const { body, hipBreadth: hips, front } = bones;
     const down = Math.PI / 2;
-    const lift = Math.min(1.25, form.lift + pose.lift);
+    const lift = Math.min(1.25, look.lift + pose.lift);
     const breeze = Math.sin(time * 0.55) * 0.5 + Math.sin(time * 0.23 + 2) * 0.5;
 
-    const { coat, flare } = form;
+    const { flare, belt } = look;
+    // Seated, most of it lies around the legs and is drawn as one piece there.
+    const skirt = look.skirt * mix(1, 0.55, clamp(pose.sit));
+    // Broader hips carry the cloth further out.
+    const wide = mix(10, 12.4, look.build) * hips;
     const spread = flare + lift * 0.16;
     const swing = (i: number, seed: number, much: number) => Math.sin(time * 1.15 - i * 0.62 + seed) * much * (i / 6) + breeze * 0.05 * (i / 6);
-    this.nearSide.step(body(-10.5 * hips, 9), coat * 1.04, (i) => down + spread + (i / 6) * (0.1 + lift * 0.2) + swing(i, 0, 0.07), 0.2, still);
-    this.nearEdge.step(body(-3.2 * hips + front * 5, 7), coat * 0.86, (i) => down + spread * 0.42 + swing(i, 0.8, 0.06), 0.2, still);
-    this.farEdge.step(body(3.4 * hips + front * 6, 7), coat * 0.84, (i) => down - spread * 0.36 + swing(i, 1.7, 0.06), 0.2, still);
-    this.farSide.step(body(10 * hips, 9), coat, (i) => down - spread * 0.92 - (i / 6) * (0.06 + lift * 0.18) + swing(i, 2.4, 0.07), 0.2, still);
-    this.back.step(body(-1, 6), coat * 1.1, (i) => down + 0.06 + swing(i, 3.1, 0.08), 0.18, still);
-    this.nearSide.clear(bones.nearLeg, -1, 10, 7.5);
-    this.farSide.clear(bones.farLeg, 1, 10, 7.5);
-    for (const strand of [this.nearSide, this.nearEdge, this.farEdge, this.farSide, this.back, ...this.sash]) strand.rest(1.5 - pose.rise * 0.4);
+    this.nearSide.step(body(-wide, belt), skirt * 1.04, (i) => down + spread + (i / 6) * (0.1 + lift * 0.2) + swing(i, 0, 0.07), 0.2, still);
+    this.nearEdge.step(body(-3.2 * hips + front * 5, belt - 2), skirt * 0.86, (i) => down + spread * 0.42 + swing(i, 0.8, 0.06), 0.2, still);
+    this.farEdge.step(body(3.4 * hips + front * 6, belt - 2), skirt * 0.84, (i) => down - spread * 0.36 + swing(i, 1.7, 0.06), 0.2, still);
+    this.farSide.step(body(wide * 0.97, belt), skirt, (i) => down - spread * 0.92 - (i / 6) * (0.06 + lift * 0.18) + swing(i, 2.4, 0.07), 0.2, still);
+    this.back.step(body(-1, belt - 3), skirt * 0.98, (i) => down + 0.06 + swing(i, 3.1, 0.08), 0.18, still);
+    const thigh = mix(8.4, 12, look.build);
+    this.nearSide.clear(bones.nearLeg, -1, thigh, 7.5);
+    this.farSide.clear(bones.farLeg, 1, thigh, 7.5);
+    // The floor is seen a little from above: what lies in front of the figure lies lower in the picture.
+    const floor = 1.5 - pose.rise * 0.4;
+    for (const [strand, nearer] of [
+      [this.nearSide, -1.5],
+      [this.nearEdge, 6],
+      [this.farEdge, 5],
+      [this.farSide, -2.5],
+      [this.back, -7],
+    ] as const)
+      strand.rest(floor + nearer);
 
     // The scarf hangs down the back at first. Later the aura carries it.
     this.tails.forEach((tail, n) => {
-      if (n >= form.tails) return;
+      if (n >= look.tails) return;
       const second = n % 2;
       const upper = n >= 2;
       const float = Math.min(1, lift * (upper ? 1.15 : 1));
       const from = body(-5 + second * 2.5 - n, SHOULDER + 5);
-      const length = form.tail * (second ? 0.84 : 1) * (upper ? 0.9 : 1);
+      const length = look.tail * (second ? 0.84 : 1) * (upper ? 0.9 : 1);
       tail.step(
         from,
         length,
@@ -131,7 +156,18 @@ export class Cloth {
     });
 
     this.sash.forEach((end, n) => {
-      end.step(body(-6.5 * hips + front * 3 + n * 1.5, 10), form.sash * (n ? 0.78 : 1), (i) => down + 0.12 - n * 0.24 + lift * 0.12 + swing(i, 4 + n, 0.12), 0.16, still);
+      end.step(body(-6.5 * hips + front * 3 + n * 1.5, belt), look.sash * (n ? 0.78 : 1), (i) => down + 0.12 - n * 0.24 + lift * 0.12 + swing(i, 4 + n, 0.12), 0.16, still);
+      end.rest(floor + 3 - n * 2);
     });
+
+    if (look.cape <= 0) return;
+    // Heavy cloth: it falls first and only then gives way to the aura.
+    const [inner, outer] = this.cape;
+    const [shoulderX, shoulderY] = bones.farArm.start;
+    const fall = look.cape * mix(1, 0.72, clamp(pose.sit));
+    inner.step(body(1, SHOULDER - 2), 108 * fall, (i) => down - 0.05 - lift * 0.05 + swing(i, 5.2, 0.06), 0.15, still);
+    outer.step([shoulderX + 6, shoulderY], 112 * fall, (i) => down - 0.1 - (i / 8) * (0.16 + lift * 0.24) + swing(i, 6.1, 0.1), 0.13, still);
+    inner.rest(floor - 3);
+    outer.rest(floor - 8);
   }
 }

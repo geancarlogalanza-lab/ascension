@@ -227,7 +227,7 @@ describe("rules", () => {
     await Promise.all([act.saveGroup("look", { light: "silver" }), act.saveGroup("look", { stone: "void" }), act.saveAvatar({ stance: "crossed" }), act.saveAvatar({ emote: "kick" }), act.saveProfile({ name: "Alon" })]);
     await reopen();
     expect(settings.value.look).toMatchObject({ light: "silver", stone: "void" });
-    expect(sources.value.profile).toMatchObject({ name: "Alon", avatar: { form: null, stance: "crossed", emote: "kick" } });
+    expect(sources.value.profile).toMatchObject({ name: "Alon", avatar: { stage: null, stance: "crossed", emote: "kick" } });
   });
   it("go back to the start without losing a single record", async () => {
     await act.saveWorkout(draft("2026-12-06", { entries: [lift("Row", 50, 8)] }));

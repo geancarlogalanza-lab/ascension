@@ -1,4 +1,4 @@
-import { EMOTES, FORM_COUNT, STANCE_CHOICES } from "./avatar.ts";
+import { AURA_COLORS, EMOTES, LAST_STAGE, STANCE_CHOICES } from "./avatar.ts";
 import { defaultInactivity, defaultProfile, defaultSettings } from "./defaults.ts";
 import { METRICS } from "./measure.ts";
 import { isDay, isTimeZone } from "./time.ts";
@@ -170,12 +170,16 @@ const readUnlock = (value: unknown): Unlock | null =>
     ? { id: value.id as string, at: value.at, day: value.day, by: oneOf(value.by, ["app", "player"], "app") }
     : null;
 
+/** The first avatar had seven forms, one for each rank. This is the stage each of them stands for now. */
+const FORMS = [0, 1, 1, 2, 2, 3, 4];
+
 /** Records from before the avatar do not have this part. */
 const readAvatar = (value: unknown, base: AvatarChoice): AvatarChoice =>
   isRaw(value)
     ? {
-        form: within(value.form, 0, FORM_COUNT - 1) ? Math.round(value.form) : null,
+        stage: within(value.stage, 0, LAST_STAGE) ? Math.round(value.stage) : within(value.form, 0, FORMS.length - 1) ? FORMS[Math.round(value.form)]! : null,
         stance: STANCE_CHOICES.find((one) => one.id === value.stance)?.id ?? base.stance,
+        color: AURA_COLORS.find((one) => one.id === value.color)?.id ?? base.color,
         emote: EMOTES.find((one) => one.id === value.emote)?.id ?? null,
       }
     : base;

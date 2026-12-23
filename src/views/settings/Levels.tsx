@@ -1,7 +1,7 @@
 import { useMemo } from "preact/hooks";
 import { changingSettings, newId, saveGroup, saveSettings } from "@/data/actions.ts";
 import { derived, preview, profile, progress, settings, sources } from "@/data/store.ts";
-import { appearanceAt, FORM_NAMES } from "@/domain/avatar.ts";
+import { appearanceAt, STAGES } from "@/domain/avatar.ts";
 import { DEFAULT_CURVE, DEFAULT_RANKS } from "@/domain/defaults.ts";
 import type { LevelCurve, Rank } from "@/domain/types.ts";
 import { integer } from "@/domain/words.ts";
@@ -61,9 +61,9 @@ export function Levels() {
   }
   const now = { level: progress.value.level, rank: derived.value.rank.name };
   const then = after && { level: after.progress.level, rank: after.rank.name };
-  // The avatar's forms follow the ranks, so it can change along with them.
-  const form = then && avatar.show !== "off" && profile.value.avatar.form === null ? appearanceAt(then.level, next!.ranks).form : null;
-  const turns = form !== null && form !== appearanceAt(now.level, ranks).form;
+  // The avatar's stages are spread over the ranks, so it can change along with them.
+  const stage = then && avatar.show !== "off" && profile.value.avatar.stage === null ? appearanceAt(then.level, next!.ranks).stage : null;
+  const turns = stage !== null && stage !== appearanceAt(now.level, ranks).stage;
   return (
     <Section title="Levels and ranks" note="Your XP never changes here, only how far it takes you.">
       <Group title="What a level costs">
@@ -96,7 +96,7 @@ export function Levels() {
             : then.level === now.level && then.rank === now.rank
               ? `You stay at level ${now.level}, ${now.rank}.`
               : `You go from level ${now.level}, ${now.rank}, to level ${then.level}, ${then.rank}.`}
-          {turns && ` Your avatar takes the form of the ${FORM_NAMES[form]!.toLowerCase()}.`}
+          {turns && ` Your avatar goes to another stage, ${STAGES[stage]!.name}.`}
         </p>
       </ApplyBar>
     </Section>

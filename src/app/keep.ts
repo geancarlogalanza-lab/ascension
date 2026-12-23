@@ -5,7 +5,7 @@ import { databaseName } from "./sample.ts";
   per database, and the app works the same without them.
 */
 
-type Name = "draft" | "notices" | "backup";
+type Name = "draft" | "notices" | "backup" | "avatar";
 const key = (name: Name) => `${databaseName}.${name}`;
 
 export function keep(name: Name, value: unknown): void {

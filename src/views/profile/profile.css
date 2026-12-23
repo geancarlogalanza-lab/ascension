@@ -266,7 +266,7 @@
 
 /* ------------------------------------------------------------------ the avatar at its largest */
 .herald[data-avatar] {
-  grid-template: "stage . ." 1fr "stage gate text" auto "stage level level" auto "stage . ." 1fr / minmax(0, 1.25fr) auto minmax(0, 1fr);
+  grid-template: "stage . ." 1fr "stage gate text" auto "stage level level" auto "stage growth growth" auto "stage . ." 1fr / minmax(0, 1.25fr) auto minmax(0, 1fr);
   gap: 0 1.35rem;
   margin-bottom: 0;
 }
@@ -285,6 +285,88 @@
 .herald[data-avatar] .herald-level {
   grid-area: level;
   margin-top: 2.25rem;
+}
+/* What it has become, and the slider through everything it will be. */
+.growth {
+  grid-area: growth;
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.9rem;
+}
+.growth h2 {
+  font-size: 1.75rem;
+}
+.growth dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.75rem;
+  margin: 0;
+}
+.growth dl div {
+  display: flex;
+  gap: 0.5rem;
+}
+.growth dt {
+  color: var(--ash);
+}
+.growth dd {
+  margin: 0;
+  font-weight: 560;
+}
+.growth-slide {
+  --thumb: 1.125rem;
+  position: relative;
+}
+.growth-slide input {
+  display: block;
+  height: 2.75rem;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+.growth-slide input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(var(--lit-2), var(--lit-2)) 0 0 / var(--share) 100% no-repeat var(--stone-3);
+}
+.growth-slide input::-moz-range-track {
+  height: 4px;
+  background: linear-gradient(var(--lit-2), var(--lit-2)) 0 0 / var(--share) 100% no-repeat var(--stone-3);
+}
+/* The handle is a window of the spire. */
+.growth-slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: 1.75rem;
+  margin-top: calc(2px - 0.875rem);
+  background: linear-gradient(180deg, var(--lit-1), var(--lit-2));
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 78% 14%, 95% 32%, 100% 50%, 100% 100%, 0 100%, 0 50%, 5% 32%, 22% 14%);
+}
+.growth-slide input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 1.75rem;
+  background: linear-gradient(180deg, var(--lit-1), var(--lit-2));
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 78% 14%, 95% 32%, 100% 50%, 100% 100%, 0 100%, 0 50%, 5% 32%, 22% 14%);
+}
+.growth-marks {
+  position: absolute;
+  inset: 0 calc(var(--thumb) / 2);
+  pointer-events: none;
+}
+.growth-marks i {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  width: 2px;
+  height: 1rem;
+  margin-left: -1px;
+  background: var(--iron);
+}
+.growth-marks i[data-lit] {
+  background: var(--lit-3);
 }
 .herald-stage {
   position: relative;
@@ -315,26 +397,30 @@
 .herald[data-avatar] + .moves {
   margin-top: 1.9rem;
 }
-.forms + .profile-columns {
+.stages + .profile-columns {
   margin-top: 3.25rem;
 }
 
 /* ------------------------------------------------------------------ moves */
 .moves,
-.forms {
+.stages {
   margin-top: 3.25rem;
 }
 .moves > h2 {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
+  margin-bottom: 0.6rem;
+  font-size: var(--t-xl);
 }
-/* The figures stand in a row on the ledge below the stage. */
+/* The figures stand in a row on a ledge, the five signature moves in front. */
 .moves-list {
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.moves-signature {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 1rem;
+}
+.moves-signature .move-picture {
+  height: 13rem;
 }
 .moves-list button {
   display: grid;
@@ -387,7 +473,7 @@
   color: var(--dust);
   cursor: default;
 }
-:is(.moves-list, .forms-list) .small {
+:is(.moves-list, .stages-list) .small {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -407,75 +493,78 @@
   color: var(--dust);
 }
 
-/* ------------------------------------------------------------------ forms */
-.forms-note {
+/* ------------------------------------------------------------------ stages */
+.stages-note {
   margin-bottom: 1rem;
   max-width: 44rem;
 }
-.forms-list {
+.stages-list {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1.25rem 0.9rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
 }
-.forms-list button {
+.stages-list button {
   display: grid;
   justify-items: center;
   gap: 0.15rem;
   width: 100%;
   text-align: center;
 }
-.form-gate {
+.stage-gate {
   position: relative;
   width: 100%;
   aspect-ratio: 100 / 134;
   margin-bottom: 0.5rem;
 }
-.form-gate .arch {
+.stage-gate .arch {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.form-gate .arch path {
+.stage-gate .arch path {
   fill: var(--stone-1);
   stroke: var(--iron);
   transition:
     stroke var(--quick),
     fill var(--quick);
 }
-.form-gate .picture {
+.stage-gate .picture {
   position: relative;
 }
-.form-name {
+.stage-name {
   font-weight: 560;
 }
-.forms-list [data-state="locked"] .form-name {
+.stage-state {
+  color: var(--ash);
+}
+.stages-list [data-state="locked"] .stage-name {
   color: var(--ash);
   font-weight: 400;
 }
-.forms-list button:hover .arch path {
+.stages-list button:hover .arch path {
   stroke: var(--lit-2);
 }
-.forms-list [data-state="now"] .arch path {
+.stages-list [data-state="now"] .arch path {
   fill: color-mix(in oklab, var(--lit-3) 22%, var(--stone-1));
   stroke: var(--lit-2);
 }
-.forms-list [data-state="now"] .small {
+.stages-list [data-state="now"] .stage-state {
   color: var(--lit-2);
 }
-.forms-list [data-shown] .arch path {
+.stages-list [data-shown] .arch path {
   stroke: var(--bone);
 }
 @media (width < 1100px) {
   .moves-list {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     row-gap: 0.75rem;
   }
   .herald[data-avatar] {
-    grid-template: "stage stage" auto "gate text" auto "level level" auto / auto minmax(0, 1fr);
+    grid-template: "stage stage" auto "growth growth" auto "gate text" auto "level level" auto / auto minmax(0, 1fr);
     row-gap: 1.5rem;
   }
-  .herald[data-avatar] .herald-level {
+  .herald[data-avatar] :is(.herald-level, .growth) {
     margin-top: 0;
   }
   .herald[data-avatar] + .moves {
@@ -483,18 +572,27 @@
   }
 }
 @media (width < 760px) {
-  .moves-list,
-  .forms-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Three, and the last two in the middle below them. */
+  .stages-list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
   }
-  .forms-list {
-    gap: 1.1rem 0.6rem;
+  .stages-list li {
+    grid-column: span 2;
+  }
+  .stages-list li:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+  .moves-list button {
+    padding-inline: 0.15rem;
+    font-size: var(--t-xs);
   }
   .herald-stage {
     height: 27rem;
     margin-top: 0;
   }
-  .move-picture {
+  .move-picture,
+  .moves-signature .move-picture {
     height: 6.25rem;
   }
 }

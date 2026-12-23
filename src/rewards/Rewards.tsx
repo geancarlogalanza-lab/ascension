@@ -6,7 +6,7 @@ import { Avatar } from "@/avatar/Avatar.tsx";
 import { tell } from "@/avatar/cues.ts";
 import { shownIn } from "@/avatar/state.ts";
 import { news, profile } from "@/data/store.ts";
-import { appearanceAt, FORM_NAMES, type Appearance } from "@/domain/avatar.ts";
+import { appearanceAt, STAGES, type Appearance } from "@/domain/avatar.ts";
 import { integer } from "@/domain/words.ts";
 import { nextRank } from "@/domain/xp.ts";
 import { RATIO, type View } from "@/spire/geometry.ts";
@@ -210,15 +210,13 @@ function Climb({ show }: { show: Show }) {
               Your rank is now <span class="display">{rank.name}</span>
             </p>
           )}
-          {newForm(appearanceAt(from, show.ranks), look) && <p>Your avatar has a new form, the {FORM_NAMES[look.form]!.toLowerCase()}.</p>}
-          {show.gain && (
-            <p>
-              <Xp amount={show.gain.amount} />
-            </p>
-          )}
-          <p class="quiet">
-            Up from level {from}
-            {!rank && ahead ? `, ${ahead.level - to} more to ${ahead.name}` : ""}
+          {newStage(appearanceAt(from, show.ranks), look) && <p>Your avatar reached a new stage, {STAGES[look.stage]!.name}.</p>}
+          <p class="rite-sum quiet">
+            {show.gain && <Xp amount={show.gain.amount} />}{" "}
+            <span>
+              Up from level {from}
+              {!rank && ahead ? `, ${ahead.level - to} more to ${ahead.name}` : ""}
+            </span>
           </p>
           <Parts show={show} />
           {show.notes.length > 0 && <p class="small quiet">{sentences(show.notes)}</p>}
@@ -232,8 +230,8 @@ function Climb({ show }: { show: Show }) {
   );
 }
 
-/** Players who chose to keep an earlier form, or no avatar at all, are not told about a new one here. */
-const newForm = (before: Appearance, now: Appearance): boolean => now.form > before.form && shownIn("main") && profile.peek().avatar.form === null;
+/** Players who chose to keep an earlier stage, or no avatar at all, are not told about a new one here. */
+const newStage = (before: Appearance, now: Appearance): boolean => now.stage > before.stage && shownIn("main") && profile.peek().avatar.stage === null;
 
 const MOST_SPOILS = 6;
 const WORTH = { milestone: "Milestone reached", challenge: "Challenge completed" };

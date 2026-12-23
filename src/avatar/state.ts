@@ -1,14 +1,14 @@
 import { computed } from "@preact/signals";
 import { climb, mood } from "@/app/climb.ts";
 import { derived, profile, settings, today, training } from "@/data/store.ts";
-import { appearanceAt, formLevels, wornChoice, type Appearance } from "@/domain/avatar.ts";
+import { appearanceAt, stageLevels, wornChoice, type Appearance } from "@/domain/avatar.ts";
 import { dayNumber } from "@/domain/time.ts";
 
 /* What the avatar looks like right now, worked out from what the app already knows. */
 
-/** The newest form the level has reached, and where every form begins. */
+/** The stage the level has reached, and the level where every stage begins. */
 export const reached = computed<Appearance>(() => appearanceAt(climb.value.level, settings.value.ranks));
-export const beginnings = computed(() => formLevels(settings.value.ranks));
+export const beginnings = computed(() => stageLevels(settings.value.ranks));
 
 export const worn = computed(() => wornChoice(profile.value.avatar, reached.value));
 

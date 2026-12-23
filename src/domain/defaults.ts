@@ -50,7 +50,7 @@ export const defaultSettings = (today: Day, now: Instant): Settings => ({
   sound: { on: false, volume: 0.6 },
 });
 
-export const defaultProfile = (now: Instant): Profile => ({ name: "", motto: "", crest: "spire", titleId: null, avatar: { form: null, stance: "form", emote: null }, createdAt: now });
+export const defaultProfile = (now: Instant): Profile => ({ name: "", motto: "", crest: "spire", titleId: null, avatar: { stage: null, stance: "form", color: "violet", emote: null }, createdAt: now });
 
 export const emptySources = (today: Day, now: Instant): Sources => ({
   workouts: [],

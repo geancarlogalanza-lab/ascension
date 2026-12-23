@@ -1,25 +1,24 @@
 import type { Aura } from "./aura.ts";
+import type { Tones } from "./body.ts";
 import type { Cloth } from "./cloth.ts";
+import { drawBolts, drawCrown, drawHalos, drawOrbit, drawPillar, drawPool, drawRibbons, drawRing, drawRose, drawShocks, drawSparks, drawStones, drawTrails, type Air, type Bolt, type Halo, type Ribbon, type Shock, type Spark, type Trail } from "./energy.ts";
 import { Field } from "./field.ts";
 import { drawFigure } from "./figure.ts";
-import type { Form } from "./forms.ts";
+import { flames } from "./flames.ts";
+import { drawShade, eyesOf } from "./head.ts";
 import type { Ink } from "./ink.ts";
-import { between, blend, clamp, css, mix, TAU, type Point, type Rgb } from "./math.ts";
+import type { Look } from "./looks.ts";
+import { between, blend, clamp, css, mix, type Point } from "./math.ts";
 import type { Pose } from "./pose.ts";
 import { SHOULDER, type Skeleton } from "./rig.ts";
 
-/** A spark that left the aura, in units of the figure. */
-export type Spark = { x: number; y: number; vx: number; vy: number; size: number; age: number; life: number; phase: number };
-/** A ring that runs outward along the ground. */
-export type Shock = { age: number; strength: number };
-/** A streak that climbs around the body once. */
-export type Wisp = { age: number; life: number; phase: number; spin: 1 | -1; wide: number };
-
 export type Frame = {
   time: number;
+  /** The aura has a clock of its own, which a freeze slows down. */
+  clock: number;
   bones: Skeleton;
   pose: Pose;
-  form: Form;
+  look: Look;
   cloth: Cloth;
   ink: Ink;
   aura: Aura;
@@ -29,11 +28,19 @@ export type Frame = {
   share: number;
   /** 1 turns the whole figure into light. */
   flash: number;
-  /** Height of the pillar of light, from 0 to 1. */
+  /** The pillar of light and the rose window of great moments, from 0 to 1. */
   pillar: number;
+  rose: number;
+  /** A few seconds as someone else: crown, Presence and light under the skin, whatever the stage. */
+  glory: number;
+  /** How far the picture is thrown off by a blow, in units. */
+  shake: Point;
   sparks: Spark[];
   shocks: Shock[];
-  wisps: Wisp[];
+  ribbons: Ribbon[];
+  halos: Halo[];
+  bolts: Bolt[];
+  trails: Trail[];
 };
 
 /** Where the figure stands on its canvas. Heights are in units of the figure. */
@@ -41,121 +48,147 @@ export type View = { width: number; height: number; ratio: number; /** Units fro
 
 type Box = { x: number; y: number; width: number; height: number };
 
-const WINDOWS = 10;
 /** Cells per unit of the figure, so flames look the same at any size. */
-const CELLS = 0.6;
+const CELLS = 0.56;
+/** The Presence: how much larger it is, and where it stands. It looks over one shoulder. */
+const LARGER = 1.48;
+const LOOMS: Point = [-45, 43];
+/** Its outline is a small and soft picture, in points for every unit. */
+const SOFT = 0.36;
 
 const layer = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const canvas = document.createElement("canvas");
   return [canvas, canvas.getContext("2d")!];
 };
 
+function size(canvas: HTMLCanvasElement, width: number, height: number): void {
+  if (canvas.width === width && canvas.height === height) return;
+  canvas.width = width;
+  canvas.height = height;
+}
+
 export class Painter {
   private readonly main: CanvasRenderingContext2D;
   private readonly figure = layer();
   private readonly edge = layer();
-  private readonly echo = layer();
+  private readonly shade = layer();
+  private readonly fire = layer();
+  private readonly bloom = layer();
   private readonly glow = layer();
+  private readonly ember = layer();
   private field = new Field(1, 1);
   private view: View = { width: 0, height: 0, ratio: 1, tall: 230, below: 20, across: 0.5, flip: false };
   private scale = 1;
   private origin: Point = [0, 0];
-  private ink: Ink | null = null;
-  private seed = 0;
-  private echoBox: Box | null = null;
-  /** Off on modest devices: no echo, no second pass of the aura, plain edges. */
+  private tones: Tones | null = null;
+  /** Where the eyes of the Presence are. They follow the warrior's a moment later. */
+  private gaze: Point[] | null = null;
+  /** The heat has moved since the fire was last drawn. */
+  private stirred = true;
+  /** Off on modest devices: a smaller fire, no bloom, no haze, plain edges. */
   rich = true;
+  /** Leaves out seams and folds, for devices that count every line. */
+  plain = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.main = canvas.getContext("2d")!;
-    this.glow[0].width = this.glow[0].height = 64;
+    for (const [one] of [this.glow, this.ember]) one.width = one.height = 64;
   }
 
   resize(view: View): void {
     this.view = view;
     const width = Math.max(1, Math.round(view.width * view.ratio));
     const height = Math.max(1, Math.round(view.height * view.ratio));
-    for (const canvas of [this.canvas, this.figure[0], this.edge[0], this.echo[0]]) {
-      if (canvas.width === width && canvas.height === height) continue;
-      canvas.width = width;
-      canvas.height = height;
-    }
+    for (const canvas of [this.canvas, this.figure[0], this.edge[0]]) size(canvas, width, height);
     this.scale = height / (view.tall + view.below);
     this.origin = [width * view.across, view.tall * this.scale];
+    // Fire has no fine lines, so one point for every point of the page is enough.
+    const share = Math.min(1, (this.rich ? 1.15 : 0.7) / view.ratio);
+    size(this.fire[0], Math.max(1, Math.round(width * share)), Math.max(1, Math.round(height * share)));
+    size(this.bloom[0], Math.max(1, Math.round(view.width / 9)), Math.max(1, Math.round(view.height / 9)));
+    size(this.shade[0], Math.max(1, Math.round((width / this.scale) * SOFT)), Math.max(1, Math.round((view.tall + view.below) * SOFT)));
+    this.gaze = null;
+    this.stirred = true;
     const [cellsX, cellsY] = [Math.ceil((width / this.scale) * CELLS), Math.ceil((view.tall + view.below) * CELLS)];
     if (cellsX !== this.field.width || cellsY !== this.field.height) {
       this.field = new Field(cellsX, cellsY);
-      this.ink = null;
+      this.tones = null;
     }
   }
 
   /** Large enough for seams and folds to be seen. */
   get fine(): boolean {
-    return this.scale > 0.95;
+    return !this.plain && this.scale > 0.95;
   }
 
-  private dress(ink: Ink): void {
-    if (this.ink === ink) return;
-    this.ink = ink;
-    const [lit1, lit2, lit3] = ink.light;
-    this.field.dye([lit3, lit2, lit1], 0.92);
-    const [canvas, context] = this.glow;
-    const soft = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-    soft.addColorStop(0, css(lit1, 1));
-    soft.addColorStop(0.18, css(lit2, 0.72));
-    soft.addColorStop(0.5, css(lit2, 0.17));
-    soft.addColorStop(1, css(lit3, 0));
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = soft;
-    context.fillRect(0, 0, canvas.width, canvas.height);
+  private dress(tones: Tones): void {
+    if (this.tones === tones) return;
+    this.tones = tones;
+    this.field.dye([tones.deep, tones.body, tones.bright], 0.92);
+    for (const [[canvas, context], inner, outer] of [[this.glow, tones.core, tones.body], [this.ember, blend(tones.spark, [255, 255, 255], 0.6), tones.spark]] as const) {
+      const soft = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+      soft.addColorStop(0, css(inner, 1));
+      soft.addColorStop(0.16, css(blend(inner, outer, 0.6), 0.8));
+      soft.addColorStop(0.46, css(outer, 0.2));
+      soft.addColorStop(1, css(outer, 0));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = soft;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
   }
 
   /** Moves the aura on by one thirtieth of a second. */
-  stoke({ time, bones, cloth, aura, power }: Frame): void {
+  stoke({ clock, bones, cloth, aura, power, look }: Frame): void {
     const { field, view } = this;
-    const flow = power > 1 ? { ...aura.flow, rise: aura.flow.rise * mix(1, 1.9, clamp(power - 1)), loss: aura.flow.loss * mix(1, 0.62, clamp(power - 1)) } : aura.flow;
-    field.step(time * 1.6, flow);
+    this.stirred = true;
+    const over = clamp(power - 1);
+    const flow = over > 0 ? { ...aura.flow, rise: aura.flow.rise * mix(1, 1.8, over), loss: aura.flow.loss * mix(1, 0.55, over) } : aura.flow;
+    field.step(clock * 1.6, flow);
     const direction = view.flip ? -1 : 1;
     const left = view.across * field.width;
     const ground = view.tall * CELLS;
-    const heat = aura.heat * power;
+    // A surge makes the fire larger and faster. It hardly makes it hotter, or all of it would turn white.
+    const heat = aura.heat * Math.min(power, 1 + over * 0.1);
     let n = 0;
     const spot = ([x, y]: Point, radius: number, share: number) => {
       n++;
       if (share <= 0) return;
       // Each spot breathes at its own pace, which is what makes tongues instead of an outline.
-      const beat = 0.62 + 0.38 * Math.sin(time * 2.1 + n * 2.4) * Math.sin(time * 0.83 + n * 1.13);
+      const beat = 0.62 + 0.38 * Math.sin(clock * 2.1 + n * 2.4) * Math.sin(clock * 0.83 + n * 1.13);
       field.hold(left + x * direction * CELLS, ground + y * CELLS, radius * CELLS, heat * share * beat);
     };
     const run = (a: Point, b: Point, radius: number, share: number, steps: number) => {
       for (let i = 0; i <= steps; i++) spot(between(a, b, i / steps), radius, share);
     };
     const { nearArm, farArm, nearLeg, farLeg, body, head } = bones;
+    // A larger body is a larger fire.
+    const big = mix(0.8, 1.16, look.build);
     for (const arm of [nearArm, farArm]) {
-      run(arm.start, arm.joint, 9, aura.shoulders, 3);
-      run(arm.joint, arm.end, 8, mix(aura.trunk, aura.hands, 0.6), 3);
-      spot(arm.end, 11, aura.hands);
+      run(arm.start, arm.joint, 12 * big, aura.shoulders, 3);
+      run(arm.joint, arm.end, 10 * big, mix(aura.trunk, aura.hands, 0.6), 3);
+      spot(arm.end, 13 * big, aura.hands);
     }
-    run(body(0, 4), body(0, SHOULDER), 15, aura.trunk, 4);
-    spot(head, 15, aura.shoulders);
-    spot([head[0], head[1] - 13], 9, aura.shoulders);
+    run(body(0, 4), body(0, SHOULDER), 19 * big, aura.trunk, 4);
+    spot(head, 18, aura.shoulders);
+    spot([head[0], head[1] - 14], 12, aura.shoulders);
     for (const leg of [nearLeg, farLeg]) {
-      run(leg.start, leg.joint, 11, aura.legs * 0.85, 3);
-      run(leg.joint, leg.end, 8, aura.legs * 0.7, 3);
+      run(leg.start, leg.joint, 13 * big, aura.legs * 0.85, 3);
+      run(leg.joint, leg.end, 11 * big, aura.legs * 0.8, 3);
     }
-    if (aura.cloth > 0) {
-      for (const strand of [cloth.nearSide, cloth.farSide, cloth.back]) for (let i = 2; i < strand.count; i++) spot(strand.at(i), 7, aura.cloth * 0.9);
-      for (const tail of cloth.tails) if (tail.x[1]) for (let i = 4; i < tail.count; i += 2) spot(tail.at(i), 5.5, aura.cloth * 0.8);
-    }
+    if (aura.cloth <= 0) return;
+    for (const strand of [cloth.nearSide, cloth.farSide, cloth.back]) for (let i = 2; i < strand.count; i++) spot(strand.at(i), 8, aura.cloth * 0.85);
+    for (let t = 0; t < look.tails; t++) for (let i = 4; i < cloth.tails[t]!.count; i += 2) spot(cloth.tails[t]!.at(i), 6, aura.cloth * 0.85);
+    if (look.cape > 0) for (let i = 3; i < cloth.cape[1].count; i++) spot(cloth.cape[1].at(i), 8, aura.cloth * 0.8);
   }
 
   clear(): void {
     this.field.clear();
-    this.echoBox = null;
+    this.stirred = true;
+    this.gaze = null;
   }
 
   /** The part of the canvas the figure covers. Nothing about it has to be worked out anywhere else. */
-  private reach({ bones, cloth, form }: Frame): Box {
+  private reach({ bones, cloth, look }: Frame): Box {
     let [left, right, top] = [Infinity, -Infinity, Infinity];
     let bottom = -Infinity;
     const take = ([x, y]: Point, room: number) => {
@@ -166,11 +199,12 @@ export class Painter {
     };
     take([bones.head[0], bones.head[1] - 15], 24);
     for (const { start, joint, end } of [bones.nearArm, bones.farArm, bones.nearLeg, bones.farLeg]) {
-      take(start, 21);
-      take(joint, 13);
-      take(end, 21);
+      take(start, 26);
+      take(joint, 15);
+      take(end, 22);
     }
-    for (const strand of [cloth.nearSide, cloth.farSide, cloth.back, ...cloth.sash, ...cloth.tails.slice(0, form.tails)]) for (let i = 1; i < strand.count; i++) take(strand.at(i), 6);
+    const strands = [cloth.nearSide, cloth.farSide, cloth.back, ...cloth.sash, ...cloth.tails.slice(0, look.tails), ...(look.cape > 0 ? cloth.cape : [])];
+    for (const strand of strands) for (let i = 1; i < strand.count; i++) take(strand.at(i), 9);
     const { scale, view, canvas } = this;
     const [ox, oy] = this.origin;
     if (view.flip) [left, right] = [-right, -left];
@@ -179,91 +213,191 @@ export class Painter {
     return { x, y, width: clamp(Math.ceil(ox + right * scale) + 2, 0, canvas.width) - x, height: clamp(Math.ceil(oy + bottom * scale) + 2, 0, canvas.height) - y };
   }
 
+  /** Where the feet of the Presence are. It stays on the ground when the warrior leaves it. */
+  private looms({ pose }: Frame): Point {
+    return [LOOMS[0], LOOMS[1] + pose.rise * LARGER];
+  }
+
+  /** Brings the picture of the fire up to date, if the heat has moved. */
+  private kindle(frame: Frame): boolean {
+    const { clock, bones, aura, power, glory } = frame;
+    const { fire, view, field } = this;
+    const nothing = aura.fire <= 0 && aura.great <= 0;
+    if (!this.stirred) return !nothing;
+    this.stirred = false;
+    const [canvas, ctx] = fire;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (nothing) return false;
+    const across = this.canvas.width / this.scale;
+    const much = clamp(Math.max(aura.presence, glory) * power);
+    const spire = flames();
+    if (spire) {
+      const [x, y] = bones.body(0, SHOULDER - 8);
+      spire.draw(canvas.width, canvas.height, field, { time: clock, aura, power, span: [across, view.tall + view.below], feet: [across * view.across, view.tall], chest: [x, y], flip: view.flip, loom: this.gaze ? { shade: this.shade[0], much, size: LARGER, at: this.looms(frame) } : null });
+      ctx.drawImage(spire.canvas, 0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.globalAlpha = clamp(aura.fire * 1.05);
+      ctx.drawImage(field.paint(), 0, 0, canvas.width, canvas.height);
+      if (this.gaze) this.carve(ctx, across, this.looms(frame), much);
+      ctx.globalAlpha = 1;
+    }
+    if (this.rich) {
+      const [small, sx] = this.bloom;
+      sx.clearRect(0, 0, small.width, small.height);
+      sx.imageSmoothingQuality = "medium";
+      sx.drawImage(canvas, 0, 0, small.width, small.height);
+      // The glow goes into the same picture, so the large canvas only has to be covered once.
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = clamp(0.42 + aura.crisp * 0.06);
+      ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+    }
+    return true;
+  }
+
+  /** The Presence without the graphics chip: its outline is cut out of the fire. */
+  private carve(ctx: CanvasRenderingContext2D, across: number, [atX, atY]: Point, much: number): void {
+    const { view } = this;
+    const { width } = ctx.canvas;
+    const unit = width / across;
+    const feet = across * view.across;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.globalAlpha = much * 0.9;
+    ctx.drawImage(this.shade[0], (feet * (1 - LARGER) + (view.flip ? -atX : atX)) * unit, (view.tall * (1 - LARGER) + atY) * unit, width * LARGER, (view.tall + view.below) * LARGER * unit);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  /** For a picture that will not move: the Presence takes its outline from this pose and not from the last one. */
+  portray(frame: Frame): void {
+    this.gaze = null;
+    if (Math.max(frame.aura.presence, frame.glory) > 0) this.remember(frame);
+    this.stirred = true;
+    this.draw(frame);
+  }
+
   draw(frame: Frame): void {
     const { main: ctx, view, scale } = this;
-    const { ink, bones, aura, power, share, flash } = frame;
-    this.dress(ink);
+    const { ink, bones, pose, look, aura, power, share, flash, time } = frame;
+    const { tones } = aura;
+    this.dress(tones);
     const { width, height } = this.canvas;
     const [ox, oy] = this.origin;
     const across = view.flip ? -scale : scale;
-    const units = (target: CanvasRenderingContext2D) => target.setTransform(across, 0, 0, scale, ox, oy);
-    const pixels = (target: CanvasRenderingContext2D) => target.setTransform(1, 0, 0, 1, 0, 0);
-    const [lit1, lit2, lit3] = ink.light;
+    const [shakeX, shakeY] = [frame.shake[0] * across, frame.shake[1] * scale];
+    const units = () => ctx.setTransform(across, 0, 0, scale, ox + shakeX, oy + shakeY);
+    const points = () => ctx.setTransform(1, 0, 0, 1, shakeX, shakeY);
     const live = clamp(power);
-    const flames = this.field.paint();
-    const lick = this.field.bounds;
-    /** Only the part of the grid that burns is enlarged. */
-    const burn = (target: CanvasRenderingContext2D) => {
-      if (!lick) return;
-      const [wide, high] = [width / this.field.width, height / this.field.height];
-      target.drawImage(flames, lick.x, lick.y, lick.width, lick.height, lick.x * wide, lick.y * high, lick.width * wide, lick.height * high);
-    };
+    const burning = this.kindle(frame);
+    const [flame] = this.fire;
     const box = this.reach(frame);
     const within = (target: CanvasRenderingContext2D) => {
-      pixels(target);
+      target.setTransform(1, 0, 0, 1, 0, 0);
       target.beginPath();
       target.rect(box.x, box.y, box.width, box.height);
       target.clip();
     };
+    const air: Air = { ctx, tones, aura, power, live, time: frame.clock, glow: this.glow[0], ember: this.ember[0] };
 
-    pixels(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "medium";
-    units(ctx);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
-    /* ---------------- on the ground and far behind */
-    this.pool(ctx, frame);
-    if (frame.pillar > 0) this.pillar(ctx, frame.pillar, lit1, lit2);
+    /* ---------------- far behind */
+    units();
+    drawPool(air, (pose.nearFootX + pose.farFootX) / 2, clamp(1 + pose.hipY / 90, 0.35, 1) * clamp(1 - pose.rise / 60, 0.4, 1), ink.ground);
     ctx.globalCompositeOperation = "lighter";
-    if (aura.rays > 0) this.rays(ctx, frame, lit2);
-    if (aura.rose > 0) this.rose(ctx, frame, share);
-    if (aura.ring > 0) this.ring(ctx, frame, share, live);
-    for (const shock of frame.shocks) {
-      const out = 1 - (1 - shock.age) ** 3;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18 + out * 92, (18 + out * 92) * 0.24, 0, 0, TAU);
-      ctx.strokeStyle = css(lit1, (1 - shock.age) ** 1.5 * shock.strength);
-      ctx.lineWidth = mix(5, 0.6, out);
-      ctx.stroke();
-    }
-    const top = bones.head[1] - 22;
-    for (const wisp of frame.wisps) this.wisp(ctx, wisp, top, lit1, lit2, live, false);
+    if (frame.pillar > 0) drawPillar(air, frame.pillar, view.tall);
+    const heart = bones.body(0, SHOULDER - 2);
+    if (frame.rose > 0) drawRose(air, [heart[0] * 0.5, -139 - pose.rise * 0.4], frame.rose, (Math.min(view.across, 1 - view.across) * width) / scale - 3);
+    ctx.globalCompositeOperation = "source-over";
 
-    /* ---------------- the aura, and a second self inside it */
-    pixels(ctx);
-    burn(ctx);
-    if (aura.echo > 0 && this.rich && this.echoBox) {
-      const { x, y, width: w, height: h } = this.echoBox;
-      const grow = 1.07 + 0.012 * Math.sin(frame.time * 0.9);
-      ctx.globalAlpha = 0.17 * live;
-      ctx.drawImage(this.echo[0], x, y, w, h, ox + (x - ox) * grow, oy + (y - oy) * grow, w * grow, h * grow);
+    /* ---------------- the fire, and its light in the air */
+    points();
+    if (burning) ctx.drawImage(flame, 0, 0, width, height);
+    units();
+    ctx.globalCompositeOperation = "lighter";
+    const loom = Math.max(aura.presence, frame.glory) * live;
+    if (loom > 0) this.stare(frame, loom);
+    if (aura.ring > 0) drawRing(air, share);
+    drawShocks(air, frame.shocks);
+    const top = bones.head[1] - 24;
+    drawRibbons(air, frame.ribbons, top, false);
+    drawHalos(air, frame.halos, top, false);
+    if (aura.orbit > 0 && this.rich) drawOrbit(air, heart, false);
+    drawBolts(air, frame.bolts, false);
+
+    this.warrior(frame, box, within, burning, live);
+    points();
+    ctx.globalCompositeOperation = "source-over";
+    if (box.width > 0 && box.height > 0) ctx.drawImage(this.figure[0], box.x, box.y, box.width, box.height, box.x, box.y, box.width, box.height);
+    if (loom > 0) this.remember(frame);
+    else this.gaze = null;
+
+    /* ---------------- in front */
+    ctx.globalCompositeOperation = "lighter";
+    if (burning && this.rich) {
+      ctx.globalAlpha = aura.haze * clamp(power, 0, 1.2);
+      ctx.drawImage(flame, 0, 0, width, height);
       ctx.globalAlpha = 1;
     }
+    units();
+    drawTrails(air, frame.trails, time, aura.trails);
+    drawRibbons(air, frame.ribbons, top, true);
+    drawHalos(air, frame.halos, top, true);
+    if (aura.orbit > 0 && this.rich) drawOrbit(air, heart, true);
+    drawBolts(air, frame.bolts, true);
+    this.eyes(frame, live);
+    if (look.crown > 0) drawCrown(air, [bones.head[0] - pose.turn * 2, bones.head[1]], bones.headSlope, look.crown);
+    if (aura.stones > 0) drawStones(air, ink.metal);
+    drawSparks(air, frame.sparks);
+    ctx.globalCompositeOperation = "source-over";
+    if (flash > 0.4) {
+      // The whole picture is white for one blink.
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const bang = ctx.createRadialGradient(ox, oy - 100 * scale, 0, ox, oy - 100 * scale, 130 * scale);
+      bang.addColorStop(0, css(tones.core, (flash - 0.4) * 0.9));
+      bang.addColorStop(0.5, css(tones.bright, (flash - 0.4) * 0.4));
+      bang.addColorStop(1, css(tones.body, 0));
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = bang;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
 
-    /* ---------------- the figure */
+  /** The figure on its own canvas, in the light of the moon and of its own fire. */
+  private warrior({ bones, pose, look, cloth, ink, aura, flash }: Frame, box: Box, within: (target: CanvasRenderingContext2D) => void, burning: boolean, live: number): void {
+    const { scale, view } = this;
+    const { tones } = aura;
+    const [ox, oy] = this.origin;
+    const { width, height } = this.canvas;
+    const [flame] = this.fire;
     const [figure, fx] = this.figure;
     fx.save();
     within(fx);
     fx.globalCompositeOperation = "source-over";
     fx.globalAlpha = 1;
     fx.clearRect(box.x, box.y, box.width, box.height);
-    units(fx);
-    drawFigure(fx, { bones, pose: frame.pose, form: frame.form, cloth: frame.cloth, ink, fine: this.fine });
-    pixels(fx);
+    fx.setTransform(view.flip ? -scale : scale, 0, 0, scale, ox, oy);
+    drawFigure(fx, { bones, pose, look, cloth, ink, tones, live, fine: this.fine });
+    fx.setTransform(1, 0, 0, 1, 0, 0);
     fx.globalCompositeOperation = "source-atop";
     // It stands in the dark, and what light there is comes from above and from itself.
-    const dusk = fx.createLinearGradient(0, oy - 104 * scale, 0, oy);
+    const dusk = fx.createLinearGradient(0, oy - 100 * scale, 0, oy);
     dusk.addColorStop(0, css(ink.ground, 0));
-    dusk.addColorStop(1, css(ink.ground, 0.66));
+    dusk.addColorStop(1, css(ink.ground, 0.6));
     fx.fillStyle = dusk;
     fx.fillRect(box.x, box.y, box.width, box.height);
-    if (aura.ring > 0) {
-      const bounce = fx.createLinearGradient(0, oy - 26 * scale, 0, oy);
-      bounce.addColorStop(0, css(lit3, 0));
-      bounce.addColorStop(1, css(lit3, 0.13 * live));
+    if (aura.fire > 0) {
+      const bounce = fx.createLinearGradient(0, oy - 60 * scale, 0, oy);
+      bounce.addColorStop(0, css(tones.body, 0));
+      bounce.addColorStop(1, css(tones.body, 0.24 * live * aura.fire));
       fx.fillStyle = bounce;
       fx.fillRect(box.x, box.y, box.width, box.height);
     }
@@ -284,345 +418,80 @@ export class Painter {
       fx.globalAlpha = 1;
     };
     const moonward = view.flip ? -1 : 1;
-    rim(1.15 * moonward, 0.95, () => {
+    rim(1.1 * moonward, 0.95, () => {
       const cold = ex.createLinearGradient(0, oy - 195 * scale, 0, oy - 20 * scale);
-      cold.addColorStop(0, css(ink.moon, 0.95));
+      cold.addColorStop(0, css(blend(ink.moon, tones.bright, 0.35 * live), 0.95));
       cold.addColorStop(1, css(ink.moon, 0.12));
       ex.fillStyle = cold;
       ex.fillRect(box.x, box.y, box.width, box.height);
     }, 0.8);
-    if (this.rich) {
-      // The other side is lit by the flames themselves, so it flickers where they do.
+    if (aura.fire > 0) {
+      // The other side is lit by its own fire.
       fx.globalCompositeOperation = "lighter";
-      rim(-1.5 * moonward, -0.5, () => (lick ? burn(ex) : ex.clearRect(box.x, box.y, box.width, box.height)), 0.95);
+      rim(-1.7 * moonward, -0.6, () => {
+        ex.fillStyle = css(tones.body, 0.55 * aura.fire * live);
+        ex.fillRect(box.x, box.y, box.width, box.height);
+        if (!burning || !this.rich) return;
+        ex.globalCompositeOperation = "source-atop";
+        ex.drawImage(flame, 0, 0, width, height);
+      }, 0.9);
       fx.globalCompositeOperation = "source-atop";
     }
     if (flash > 0) {
-      // Like metal in a forge: deep gold first, and only the hottest moment is pale.
+      // Violet first, and only the hottest moment is white.
       const heat = clamp(flash);
-      fx.fillStyle = css(heat < 0.5 ? blend(lit3, lit2, heat * 2) : blend(lit2, lit1, heat * 2 - 1), Math.sqrt(heat));
+      fx.fillStyle = css(heat < 0.5 ? blend(tones.body, tones.bright, heat * 2) : blend(tones.bright, tones.core, heat * 2 - 1), Math.sqrt(heat));
       fx.fillRect(box.x, box.y, box.width, box.height);
     }
     ex.restore();
     fx.restore();
-    ctx.globalCompositeOperation = "source-over";
-    if (box.width > 0 && box.height > 0) ctx.drawImage(figure, box.x, box.y, box.width, box.height, box.x, box.y, box.width, box.height);
-    if (aura.echo > 0 && this.rich && this.seed++ % 4 === 0) {
-      const [, cx] = this.echo;
-      cx.save();
-      within(cx);
-      cx.clearRect(box.x, box.y, box.width, box.height);
-      cx.drawImage(figure, 0, 0);
-      cx.globalCompositeOperation = "source-in";
-      cx.fillStyle = css(lit2);
-      cx.fillRect(box.x, box.y, box.width, box.height);
-      cx.restore();
-      this.echoBox = box.width > 0 && box.height > 0 ? box : null;
-    }
+  }
 
-    /* ---------------- in front */
-    ctx.globalCompositeOperation = "lighter";
-    if (this.rich) {
-      ctx.globalAlpha = aura.haze * live;
-      burn(ctx);
-      ctx.globalAlpha = 1;
-    }
-    units(ctx);
-    for (const wisp of frame.wisps) this.wisp(ctx, wisp, top, lit1, lit2, live, true);
-    this.eyes(ctx, frame, live);
-    if (frame.form.crown > 0) this.crown(ctx, frame, live);
-    if (aura.stones > 0) this.stones(ctx, frame, live);
-    const [glow] = this.glow;
-    for (const spark of frame.sparks) {
-      const age = spark.age / spark.life;
-      const size = spark.size * (1 - age * 0.45) * 4.4;
-      ctx.globalAlpha = age < 0.15 ? age / 0.15 : 1 - (age - 0.15) / 0.85;
-      ctx.drawImage(glow, spark.x - size / 2, spark.y - size / 2, size, size);
-    }
+  /** Keeps the outline of the figure for the Presence. New movements only sink in slowly, so it is always a moment late. */
+  private remember({ bones, pose }: Frame): void {
+    const [canvas, sx] = this.shade;
+    const { view } = this;
+    const first = !this.gaze;
+    sx.setTransform(1, 0, 0, 1, 0, 0);
+    sx.globalCompositeOperation = "destination-out";
+    sx.fillStyle = first ? "#000" : "rgb(0 0 0 / 0.16)";
+    sx.fillRect(0, 0, canvas.width, canvas.height);
+    sx.globalCompositeOperation = "source-over";
+    sx.globalAlpha = first ? 1 : 0.17;
+    sx.setTransform(view.flip ? -SOFT : SOFT, 0, 0, SOFT, canvas.width * view.across, view.tall * SOFT);
+    drawShade(sx, bones, pose);
+    sx.globalAlpha = 1;
+    const now = eyesOf(bones, pose);
+    this.gaze = this.gaze ? this.gaze.map((eye, i) => between(eye, now[i]!, 0.09)) : now;
+  }
+
+  /** The eyes of the Presence. They open when the warrior's do. */
+  private stare(frame: Frame, much: number): void {
+    if (!this.gaze) return;
+    const { main: ctx } = this;
+    const { pose, clock, power } = frame;
+    const [atX, atY] = this.looms(frame);
+    const open = clamp(pose.eyes) * (0.86 + 0.14 * Math.sin(clock * 1.3));
+    const wide = 25 + clamp(power - 1) * 9;
+    ctx.globalAlpha = clamp(much * 1.1);
+    this.gaze.forEach(([x, y], i) => {
+      ctx.save();
+      ctx.translate(x * LARGER + atX, y * LARGER + atY);
+      ctx.rotate(i ? -0.26 : 0.26);
+      ctx.drawImage(this.glow[0], -wide / 2, -wide * 0.19 * open, wide, wide * 0.38 * open);
+      ctx.drawImage(this.glow[0], -wide / 3, -wide * 0.1 * open, wide / 1.5, wide * 0.2 * open);
+      ctx.restore();
+    });
     ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
   }
 
-  /** A shadow where it stands, and the light it sheds around it. */
-  private pool(ctx: CanvasRenderingContext2D, { aura, power, ink, pose }: Frame): void {
-    const [glow] = this.glow;
-    const much = clamp((aura.heat - 0.1) * 0.75) * clamp(power, 0, 1.6);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = clamp(much);
-    ctx.drawImage(glow, -86, -19, 172, 38);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
-    const up = clamp(1 + pose.hipY / 90, 0.35, 1);
-    ctx.beginPath();
-    ctx.ellipse((pose.nearFootX + pose.farFootX) / 2 + 2, 0.5, 31 * up, 4.6 * up, 0, 0, TAU);
-    ctx.fillStyle = css(blendDark(ink.ground), 0.6 * up);
-    ctx.fill();
-  }
-
-  /** Ten windows around the feet. */
-  private ring(ctx: CanvasRenderingContext2D, { aura, time }: Frame, share: number, live: number): void {
-    const { ink } = this;
-    const [lit1, lit2, lit3] = ink!.light;
-    const lit = share * WINDOWS;
-    const turn = Math.PI * 0.5 + 0.1;
-    for (let i = 0; i < WINDOWS; i++) {
-      const from = turn + (i / WINDOWS) * TAU + 0.085;
-      const until = turn + ((i + 1) / WINDOWS) * TAU - 0.085;
-      const on = clamp(lit - i);
-      for (const [radius, width] of [[47, 2.6], [52.5, 0.8]] as const) {
-        ctx.beginPath();
-        ctx.ellipse(0, 0, radius, radius * 0.235, 0, from, until);
-        ctx.lineWidth = width;
-        ctx.strokeStyle = on > 0 ? css(on >= 1 ? lit2 : lit3, mix(0.3, 0.85, on) * live) : css(lit3, 0.24 * live);
-        ctx.stroke();
-      }
-    }
-    if (aura.outer > 0) {
-      ctx.setLineDash([1.2, 5.4]);
-      ctx.lineDashOffset = -time * 2.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 62, 62 * 0.235, 0, 0, TAU);
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = css(lit1, 0.4 * live);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-  }
-
-  /** A rose window: ten panes around a center, behind the hood. */
-  private rose(ctx: CanvasRenderingContext2D, { aura, bones, time, power }: Frame, share: number): void {
-    const [lit1, lit2, lit3] = this.ink!.light;
-    // It hangs behind the figure and only half follows it.
-    const [bodyX, y] = bones.body(0, SHOULDER + 6);
-    const x = bodyX * 0.45;
-    const lit = share * WINDOWS;
-    const live = clamp(power, 0, 1.4);
-    ctx.save();
-    ctx.translate(x, y - 6);
-    for (let i = 0; i < WINDOWS; i++) {
-      ctx.save();
-      ctx.rotate(((i + 0.5) / WINDOWS) * TAU);
-      const on = clamp(lit - i);
-      if (on > 0) {
-        const glass = ctx.createLinearGradient(0, -31, 0, -62);
-        glass.addColorStop(0, css(lit3, 0.05 * on * live));
-        glass.addColorStop(0.6, css(lit2, 0.3 * on * live));
-        glass.addColorStop(1, css(lit1, 0.6 * on * live));
-        ctx.fillStyle = glass;
-        ctx.fill(PANE);
-      }
-      ctx.strokeStyle = css(on > 0 ? lit2 : lit3, (on > 0 ? 0.62 : 0.4) * live);
-      ctx.lineWidth = 0.55;
-      ctx.stroke(PANE);
-      ctx.strokeStyle = css(lit3, 0.5 * live);
-      ctx.stroke(FRAME);
-      ctx.restore();
-    }
-    for (const [radius, width, alpha] of [[65, 1.2, 0.6], [28, 0.8, 0.4]] as const) {
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, TAU);
-      ctx.strokeStyle = css(lit2, alpha * live);
-      ctx.lineWidth = width;
-      ctx.stroke();
-    }
-    if (aura.outer > 0) {
-      // A second ring of slits, turning so slowly that it is only noticed after a while.
-      ctx.rotate(time * 0.03);
-      for (const [every, long, alpha] of [[TAU / 40, 5, 0.34], [TAU / 10, 11, 0.8]] as const) {
-        ctx.beginPath();
-        for (let slope = 0; slope < TAU - 0.01; slope += every) {
-          ctx.moveTo(Math.sin(slope) * 69, -Math.cos(slope) * 69);
-          ctx.lineTo(Math.sin(slope) * (69 + long), -Math.cos(slope) * (69 + long));
-        }
-        ctx.strokeStyle = css(lit1, alpha * live);
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-
-  private rays(ctx: CanvasRenderingContext2D, { bones, time, power }: Frame, light: Rgb): void {
-    const [x, y] = bones.body(0, SHOULDER);
-    const live = clamp(power, 0, 1.4);
-    // Every ray ends before the picture does.
-    const room = this.view.tall - this.view.below + y;
-    for (let i = 0; i < 6; i++) {
-      const slope = -Math.PI / 2 + (i - 2.5) * 0.36 + Math.sin(time * 0.13 + i * 2.1) * 0.06;
-      const strength = (0.45 + 0.55 * Math.sin(time * 0.37 + i * 1.9)) * 0.055 * live;
-      if (strength <= 0) continue;
-      const reach = Math.min(170, room / -Math.sin(slope));
-      const beam = ctx.createLinearGradient(x, y, x + Math.cos(slope) * reach, y + Math.sin(slope) * reach);
-      beam.addColorStop(0, css(light, strength * 1.5));
-      beam.addColorStop(1, css(light, 0));
-      ctx.fillStyle = beam;
-      // Three widths on top of each other, so a ray has no edge.
-      for (const wide of [0.085, 0.055, 0.025]) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + Math.cos(slope - wide) * reach, y + Math.sin(slope - wide) * reach);
-        ctx.lineTo(x + Math.cos(slope + wide) * reach, y + Math.sin(slope + wide) * reach);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-  }
-
-  private pillar(ctx: CanvasRenderingContext2D, much: number, high: Rgb, low: Rgb): void {
-    ctx.globalCompositeOperation = "lighter";
-    const wide = mix(4, 46, much);
-    const beam = ctx.createLinearGradient(-wide, 0, wide, 0);
-    beam.addColorStop(0, css(low, 0));
-    beam.addColorStop(0.32, css(low, 0.3 * much));
-    beam.addColorStop(0.5, css(high, 0.85 * much));
-    beam.addColorStop(0.68, css(low, 0.3 * much));
-    beam.addColorStop(1, css(low, 0));
-    ctx.fillStyle = beam;
-    ctx.fillRect(-wide, -this.view.tall, wide * 2, this.view.tall);
-    ctx.globalCompositeOperation = "source-over";
-  }
-
-  private wisp(ctx: CanvasRenderingContext2D, { age, life, phase, spin, wide }: Wisp, top: number, high: Rgb, low: Rgb, live: number, front: boolean): void {
-    const STEPS = 30;
-    const LONG = 0.52;
-    const head = (age / life) * (1 + LONG);
-    let near: Point[] = [];
-    let far: Point[] = [];
-    const finish = () => {
-      if (near.length > 2) {
-        ctx.beginPath();
-        ctx.moveTo(...near[0]!);
-        for (const point of near) ctx.lineTo(...point);
-        for (const point of far.reverse()) ctx.lineTo(...point);
-        ctx.closePath();
-        ctx.fillStyle = css(front ? high : low, (front ? 0.5 : 0.34) * live);
-        ctx.fill();
-      }
-      near = [];
-      far = [];
-    };
-    for (let i = 0; i <= STEPS; i++) {
-      const t = head - (i / STEPS) * LONG;
-      if (t < 0 || t > 1) {
-        finish();
-        continue;
-      }
-      const turn = phase + spin * t * TAU * 1.7;
-      if (Math.sin(turn) > 0 !== front) {
-        finish();
-        continue;
-      }
-      const radius = wide * (0.72 + 0.45 * Math.sin(t * Math.PI));
-      const x = Math.cos(turn) * radius;
-      const y = mix(-6, top, t) + Math.sin(turn) * radius * 0.34;
-      // Thin where it passes the sides, so it seems to turn away.
-      const half = Math.sin((i / STEPS) * Math.PI) ** 0.8 * (0.35 + 0.75 * Math.abs(Math.sin(turn)));
-      near.push([x, y - half]);
-      far.push([x, y + half]);
-    }
-    finish();
-  }
-
-  /** The spikes of a gate, made of light, hovering over the hood. */
-  private crown(ctx: CanvasRenderingContext2D, { bones, form, time, pose }: Frame, live: number): void {
-    const [lit1, lit2] = this.ink!.light;
-    ctx.save();
-    ctx.translate(bones.head[0] - pose.turn * 2, bones.head[1] - 4 + Math.sin(time * 0.8) * 0.7);
-    ctx.rotate(bones.headSlope);
-    for (let i = -2; i <= 2; i++) {
-      const tall = [17, 12.5, 9][Math.abs(i)]! * form.crown;
-      const from = 33 - Math.abs(i) * 2.2;
-      ctx.save();
-      ctx.rotate(i * 0.42);
-      ctx.beginPath();
-      ctx.moveTo(0, -from);
-      ctx.lineTo(-2.1, -from - tall * 0.3);
-      ctx.lineTo(0, -from - tall);
-      ctx.lineTo(2.1, -from - tall * 0.3);
-      ctx.closePath();
-      ctx.fillStyle = css(lit1, 0.85 * live);
-      ctx.fill();
-      ctx.strokeStyle = css(lit2, 0.5 * live);
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  private stones(ctx: CanvasRenderingContext2D, { time, power }: Frame, live: number): void {
-    const { ink } = this;
-    ctx.globalCompositeOperation = "source-over";
-    for (let i = 0; i < 6; i++) {
-      const side = i % 2 ? 1 : -1;
-      const x = side * (38 + ((i * 17) % 23));
-      const rise = 9 + ((i * 29) % 34) * clamp(power, 0.2, 1.5);
-      const y = -rise - Math.sin(time * 0.6 + i * 1.8) * 3.5;
-      const size = 1.5 + ((i * 7) % 5) * 0.42;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(time * 0.16 * side + i);
-      ctx.beginPath();
-      ctx.moveTo(-size, size * 0.35);
-      ctx.lineTo(-size * 0.4, -size * 0.8);
-      ctx.lineTo(size * 0.7, -size * 0.65);
-      ctx.lineTo(size, size * 0.3);
-      ctx.lineTo(size * 0.1, size * 0.85);
-      ctx.closePath();
-      ctx.fillStyle = ink!.metal;
-      ctx.fill();
-      ctx.strokeStyle = css(ink!.light[1], 0.55 * live);
-      ctx.lineWidth = 0.5;
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.globalCompositeOperation = "lighter";
-  }
-
-  private eyes(ctx: CanvasRenderingContext2D, { bones, pose, form, power }: Frame, live: number): void {
-    const [glow] = this.glow;
-    const [hx, hy] = bones.head;
-    const [c, s] = [Math.cos(bones.headSlope), Math.sin(bones.headSlope)];
+  private eyes({ bones, pose, look, power }: Frame, live: number): void {
+    const { main: ctx } = this;
     const open = clamp(pose.eyes);
     if (open < 0.05) return;
-    const x = pose.turn * 5.2;
-    const y = 0.4 + pose.nod * 2.2;
-    ctx.globalAlpha = clamp((0.16 + 0.4 * form.eyes * live) * open * mix(1, 1.6, clamp(power - 1)));
-    const size = 15 + 8 * form.eyes;
-    for (const side of [-1, 1]) {
-      const ex = x + side * 3.5;
-      ctx.drawImage(glow, hx + ex * c - y * s - size / 2, hy + ex * s + y * c - size * 0.32, size, size * 0.64);
-    }
+    ctx.globalAlpha = clamp((0.16 + 0.42 * look.eyes * live) * open * mix(1, 1.8, clamp(power - 1)));
+    const wide = 15 + 9 * look.eyes;
+    for (const [x, y] of eyesOf(bones, pose)) ctx.drawImage(this.glow[0], x - wide / 2, y - wide * 0.3, wide, wide * 0.6);
     ctx.globalAlpha = 1;
   }
 }
-
-/**
- * One tenth of the rose window: two narrow lancets under a small round light, as in the tracery of a
- * cathedral. Their sides follow the spokes, and their tops are the pointed arch of the spire.
- */
-const [PANE, FRAME] = (() => {
-  const at = (radius: number, slope: number): Point => [Math.sin(slope) * radius, -Math.cos(slope) * radius];
-  const lancet = (path: Path2D, a: number, b: number, inner: number, spring: number, top: number) => {
-    const middle = (a + b) / 2;
-    path.moveTo(...at(inner, a));
-    path.lineTo(...at(spring, a));
-    path.quadraticCurveTo(...at(mix(spring, top, 0.66), a + (b - a) * 0.04), ...at(top, middle));
-    path.quadraticCurveTo(...at(mix(spring, top, 0.66), b - (b - a) * 0.04), ...at(spring, b));
-    path.lineTo(...at(inner, b));
-    path.closePath();
-  };
-  const tenth = Math.PI / WINDOWS;
-  const pane = new Path2D();
-  lancet(pane, -tenth * 0.84, -tenth * 0.08, 31, 46, 56.5);
-  lancet(pane, tenth * 0.08, tenth * 0.84, 31, 46, 56.5);
-  const [x, y] = at(59.2, 0);
-  pane.moveTo(x + 2.5, y);
-  pane.arc(x, y, 2.5, 0, TAU);
-  const frame = new Path2D();
-  frame.moveTo(...at(29, -tenth));
-  frame.lineTo(...at(65, -tenth));
-  return [pane, frame];
-})();
-
-const blendDark = ([r, g, b]: Rgb): Rgb => [r * 0.35, g * 0.35, b * 0.35];

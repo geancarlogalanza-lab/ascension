@@ -17,7 +17,7 @@ import { Icon } from "@/ui/Icon.tsx";
 import { Slits } from "@/ui/parts.tsx";
 import { Relic } from "@/ui/Relic.tsx";
 import { failed, toast } from "@/ui/toast.tsx";
-import { Forms, Moves } from "./AvatarPanel.tsx";
+import { Growth, Moves, Stages } from "./AvatarPanel.tsx";
 import { openTitle } from "./TitleSheet.tsx";
 import "./profile.css";
 
@@ -34,7 +34,7 @@ export default function Profile() {
       {shownIn("main") && (
         <>
           <Moves />
-          <Forms />
+          <Stages />
         </>
       )}
       {(xp.on || achievements.on) && (
@@ -91,6 +91,7 @@ function Herald() {
           </p>
         </div>
       )}
+      {stage && <Growth />}
     </header>
   );
 }

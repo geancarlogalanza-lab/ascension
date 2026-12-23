@@ -141,7 +141,7 @@ function Reset() {
   const sure = typed.trim().toLowerCase() === WORD;
   const reset = () =>
     replaceAll(null).then(() => {
-      forget("draft", "notices", "backup");
+      forget("draft", "notices", "backup", "avatar");
       close();
       location.hash = "";
     }, failed);

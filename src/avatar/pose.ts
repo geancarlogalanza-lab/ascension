@@ -58,6 +58,8 @@ export type Pose = {
   lift: number;
   /** Eyes: 0 closed, 1 open. */
   eyes: number;
+  /** Air in the chest: 0 at rest, 1 a deep breath. */
+  air: number;
 };
 
 export const STAND: Pose = {
@@ -98,6 +100,7 @@ export const STAND: Pose = {
   rise: 0,
   lift: 0,
   eyes: 1,
+  air: 0,
 };
 
 export const KEYS = Object.keys(STAND) as (keyof Pose)[];

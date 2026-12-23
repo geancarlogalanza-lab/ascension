@@ -1,10 +1,12 @@
 import { effect } from "@preact/signals";
+import { keep, kept } from "@/app/keep.ts";
 import { autoLight, motion } from "@/app/look.ts";
 import { settings } from "@/data/store.ts";
 import { EMOTES, type Appearance } from "@/domain/avatar.ts";
 import { waiting } from "@/rewards/rehearse.ts";
 import { sheetsOpen } from "@/ui/sheet.tsx";
 import { Actor } from "./actor.ts";
+import { paletteOf } from "./aura.ts";
 import { happened, type Happening } from "./cues.ts";
 import { readInk, type Ink } from "./ink.ts";
 import type { MoveName, StanceName } from "./moves.ts";
@@ -43,17 +45,32 @@ let ink: { ink: Ink; key: string } | null = null;
 
 /* ------------------------------------------------------------------ how much it may cost */
 
-/** From everything to the least. Slow frames move it down by one, and it stays there. */
+/**
+ * From everything to the least. The first steps help the graphics chip, with fewer points. The later
+ * ones help the processor, with fewer pictures and fewer lines in them. Quick and calm are the
+ * shortest times between two pictures, in milliseconds, and work is what one of them may take.
+ */
 const TIERS = [
-  { ratio: 2, rich: true, slow: false },
-  { ratio: 1.5, rich: true, slow: false },
-  { ratio: 1.25, rich: false, slow: false },
-  { ratio: 1, rich: false, slow: true },
+  { ratio: 2, rich: true, plain: false, quick: 12, calm: 30, work: 11 },
+  { ratio: 1.5, rich: true, plain: false, quick: 12, calm: 30, work: 11 },
+  { ratio: 1.25, rich: false, plain: false, quick: 30, calm: 30, work: 14 },
+  { ratio: 1, rich: false, plain: true, quick: 30, calm: 45, work: Infinity },
 ];
 const LIGHT = 2;
-let tier = 0;
+/** A very large place gets softer lines instead of ever more points. */
+const MOST_POINTS = 1_600_000;
 
-const ENOUGH = 60;
+/** What this device turned out to manage. It is tried again after a week, since a phone may just have been hot. */
+const WEEK = 7 * 86_400_000;
+function remembered(): number {
+  const { tier = 0, at = 0 } = (kept("avatar") ?? {}) as { tier?: number; at?: number };
+  return Date.now() - at < WEEK && TIERS[tier] ? tier : 0;
+}
+let measured = remembered();
+/** What is used, which also depends on the settings. */
+let tier = measured;
+
+const ENOUGH = 40;
 /** Frames that were drawn: how many, the time they took here, and the time until the next one. */
 const drawn = { frames: 0, work: 0, gap: 0 };
 /** Frames that were left out. They show the pace of the screen itself, which can be 30, 60 or 120 a second. */
@@ -62,7 +79,7 @@ const skipped = { frames: 0, gap: 0 };
 let warming = 0;
 let slowInARow = 0;
 
-/** Looks at the time since the previous frame, and takes something away when drawing keeps holding the screen up. */
+/** Looks at the time since the previous frame, and takes something away when drawing holds the screen up. */
 function judge(gap: number, work: number): void {
   if (gap > 250) return;
   if (warming > 0) {
@@ -80,13 +97,17 @@ function judge(gap: number, work: number): void {
   if (drawn.frames < ENOUGH) return;
   // A screen that never leaves a frame out may simply be saving power, so only our own work counts then.
   const pace = skipped.frames >= ENOUGH / 3 ? skipped.gap / skipped.frames : Infinity;
-  const slow = drawn.work / drawn.frames > 11 || drawn.gap / drawn.frames > Math.max(20, pace * 1.45);
+  const each = drawn.work / drawn.frames;
+  const slow = each > TIERS[tier]!.work || drawn.gap / drawn.frames > Math.max(20, pace * 1.45);
   drawn.frames = drawn.work = drawn.gap = 0;
   if (skipped.frames > 600) skipped.frames = skipped.gap = 0;
   slowInARow = slow ? slowInARow + 1 : 0;
-  if (slowInARow < 2 || settings.peek().avatar.effects !== "auto" || tier >= TIERS.length - 1) return;
+  // Far too slow is clear at once, and then fewer points would not be enough.
+  const far = each > 16;
+  if (slowInARow < (far ? 1 : 2) || settings.peek().avatar.effects === "full" || tier >= TIERS.length - 1) return;
   slowInARow = 0;
-  tier++;
+  measured = tier = far ? Math.max(tier + 1, LIGHT) : tier + 1;
+  keep("avatar", { tier, at: Date.now() });
   fit();
 }
 
@@ -112,8 +133,8 @@ function tick(now: number): void {
   judge(now - previous, spent);
   previous = now;
   spent = 0;
-  const slow = !actor.quick || TIERS[tier]!.slow;
-  if (now - last < (slow ? 30 : 12)) return;
+  const { quick, calm } = TIERS[tier]!;
+  if (now - last < (actor.quick ? quick : calm)) return;
   const passed = Math.min((now - last) / 1000, 0.1);
   last = now;
   const began = performance.now();
@@ -137,17 +158,19 @@ function wake(): void {
   running = requestAnimationFrame(tick);
 }
 
+/** The move a still picture shows, so it survives a change of size or color. */
+let posed: MoveName | null = null;
 /** One finished picture. The aura gets a moment to rise first, without anyone watching. */
 function still(name: MoveName | null = null, beats = 60): void {
+  posed = name;
   if (!active || !ink) return;
   actor.freeze(name);
   painter.clear();
-  const { time } = actor;
   for (let i = 0; i < beats; i++) {
-    actor.time = time + i * BEAT;
+    actor.burn(BEAT);
     painter.stoke(actor.frame(ink.ink));
   }
-  painter.draw(actor.frame(ink.ink));
+  painter.portray(actor.frame(ink.ink));
 }
 
 /* ------------------------------------------------------------------ where it stands */
@@ -157,20 +180,34 @@ function fit(): void {
   const { element, view } = active;
   const [width, height] = [element.clientWidth, element.clientHeight];
   if (!width || !height) return;
-  const { ratio, rich } = TIERS[tier]!;
+  const { ratio, rich, plain } = TIERS[tier]!;
   painter.rich = rich;
-  painter.resize({ ...view, width, height, ratio: Math.min(devicePixelRatio || 1, ratio) });
-  if (motion.peek() === "still") still();
+  painter.plain = plain;
+  painter.resize({ ...view, width, height, ratio: Math.min(devicePixelRatio || 1, ratio, Math.sqrt(MOST_POINTS / (width * height))) });
+  if (motion.peek() === "still") still(posed);
   else if (ink) painter.draw(actor.frame(ink.ink));
+}
+
+/** The colors of the aura, which can be made from the light the player chose for the app. */
+let colored = "";
+function dye(): void {
+  const { color } = worn.peek();
+  const key = `${color} ${ink!.key}`;
+  if (key === colored) return;
+  colored = key;
+  actor.dye(paletteOf(color, ink!.ink.light));
 }
 
 function recolor(): void {
   if (!active) return;
   const next = readInk(active.element);
-  if (next.key === ink?.key) return;
-  ink = next;
-  if (motion.peek() === "still") still();
-  else if (!running) painter.draw(actor.frame(ink.ink));
+  const before = colored;
+  const same = next.key === ink?.key;
+  if (!same) ink = next;
+  dye();
+  if (same && colored === before) return;
+  if (motion.peek() === "still") still(posed);
+  else if (!running) painter.draw(actor.frame(next.ink));
 }
 
 const watcher = new IntersectionObserver((entries) => {
@@ -183,7 +220,10 @@ function choose(): void {
   const next = slots.reduce<Slot | null>((best, slot) => (!best || slot.layer >= best.layer ? slot : best), null);
   if (next === active) return;
   const first = !ink;
+  // What was celebrated on the reward screen ends there. The page gets the avatar at rest, free to answer.
+  if (next && active && active.layer > next.layer) actor.settle();
   active = next;
+  posed = null;
   if (!active) {
     canvas.remove();
     return;
@@ -191,12 +231,17 @@ function choose(): void {
   active.element.append(canvas);
   visible = true;
   ink = readInk(active.element);
+  dye();
   painter.clear();
   fit();
   if (motion.peek() !== "still") {
-    if (first) for (let i = 0; i < 40; i++) painter.stoke(actor.frame(ink.ink));
+    // The first fire is already burning when the page appears.
+    for (let i = 0; i < (first ? 45 : 14); i++) {
+      actor.burn(BEAT);
+      painter.stoke(actor.frame(ink.ink));
+    }
     actor.flare(0.3);
-    painter.draw(actor.frame(ink.ink));
+    painter.draw(actor.frame(ink!.ink));
   }
   wake();
 }
@@ -228,19 +273,19 @@ function answer(): void {
   if (performance.now() - at < PATIENCE) actor.play(move, true);
 }
 
-/** A form that was reached, and waits a moment in case the reward screen wants to show it. */
+/** A look that was reached, and waits a moment in case the reward screen wants to show it. */
 let promised: { to: Appearance; timer: number } | null = null;
-const keep = () => {
+const cancel = () => {
   if (!promised) return;
   clearTimeout(promised.timer);
   promised = null;
 };
 
-/** Changes the form where everyone can see it, or at once when nobody can. */
-function wear({ form, growth }: Appearance): void {
-  keep();
-  const small = form === actor.wearing.form;
-  actor.become(form, growth, running > 0 && !small);
+/** Changes the look where everyone can see it, or at once when nobody can. Growing a little needs no ceremony. */
+function wear({ stage, growth }: Appearance): void {
+  cancel();
+  const small = stage === actor.wearing.stage;
+  actor.become(stage, growth, running > 0 && !small);
   if (motion.peek() === "still") still();
   else if (running && !small) actor.play("turn");
   else if (!running && ink) painter.draw(actor.frame(ink.ink));
@@ -254,15 +299,16 @@ effect(() => {
   actor.mood = next.mood;
   actor.aim(next.share, !before || motion.peek() === "still");
   if (!before) {
-    actor.become(next.form, next.growth);
+    actor.become(next.stage, next.growth);
     actor.stand(next.stance as StanceName);
     actor.settle();
     return;
   }
-  const { form, growth } = actor.wearing;
-  if (next.form !== form || next.growth !== growth) {
-    keep();
-    const grew = next.form + next.growth > form + growth;
+  const { stage, growth } = actor.wearing;
+  // While another level is only being looked at, what is true can wait.
+  if (!previewing && (next.stage !== stage || next.growth !== growth)) {
+    cancel();
+    const grew = next.stage + next.growth > stage + growth;
     if (grew && motion.peek() !== "still") promised = { to: next, timer: window.setTimeout(() => wear(next), 1600) };
     else wear(next);
   }
@@ -286,32 +332,43 @@ effect(() => {
 
 /** A new level, on the reward screen. Everything about it happens inside one move. */
 export function ascend(to: Appearance): void {
-  keep();
+  cancel();
   // Rising to a new level is getting up as well. Once is enough.
   if (owed?.move === "wake") owed = null;
   const next = profileKeeps() ?? to;
   if (motion.peek() === "still") {
-    actor.become(next.form, next.growth);
+    actor.become(next.stage, next.growth);
     still("ascend");
     return;
   }
-  actor.become(next.form, next.growth, true);
+  actor.become(next.stage, next.growth, true);
   actor.play("ascend");
 }
-/** The player wears an earlier form on purpose, so a new level does not change it. */
-const profileKeeps = (): Appearance | null => (worn.peek().worn.form < reached.peek().form ? worn.peek().worn : null);
+/** The player wears an earlier stage on purpose, so a new level does not change it. */
+const profileKeeps = (): Appearance | null => (worn.peek().worn.stage < reached.peek().stage ? worn.peek().worn : null);
 
-/** Shows a form that is not worn, until restore() is called. */
-export function preview(form: number): void {
-  wear({ form, growth: 0 });
-  wake();
+let previewing = false;
+/** Shows the look of another level, until restore() is called. It follows a slider, so it changes at once. */
+export function preview({ stage, growth }: Appearance): void {
+  cancel();
+  previewing = true;
+  const { stage: before } = actor.wearing;
+  touched = performance.now();
+  actor.become(stage, growth);
+  if (motion.peek() === "still") still();
+  else {
+    if (stage !== before) actor.flare(stage > before ? 0.9 : 0.4);
+    if (!running && ink) painter.draw(actor.frame(ink.ink));
+    wake();
+  }
 }
 
-/** Back to what is true, after a preview of what is not yet. */
+/** Back to what is true, after a preview or a level-up that was only a rehearsal. */
 export function restore(): void {
-  const { form, growth } = presence.peek();
+  previewing = false;
+  const { stage, growth } = presence.peek();
   if (promised) return;
-  if (actor.wearing.form !== form || actor.wearing.growth !== growth) wear({ form, growth });
+  if (actor.wearing.stage !== stage || actor.wearing.growth !== growth) wear({ stage, growth });
   else if (motion.peek() === "still") still();
 }
 
@@ -320,7 +377,7 @@ let held = 0;
 /** Answers a tap, with the emote the player chose or another one every time. */
 export function perform(id: string | null = worn.peek().emote): void {
   if (!id && actor.busy) return;
-  const open = EMOTES.filter((emote) => emote.form <= reached.peek().form && emote.id !== lastEmote);
+  const open = EMOTES.filter((emote) => emote.stage <= reached.peek().stage && emote.id !== lastEmote);
   const chosen = id ?? open[Math.floor(Math.random() * open.length)]!.id;
   lastEmote = chosen;
   touched = performance.now();
@@ -351,7 +408,7 @@ effect(() => {
   const light = effects === "light" || (effects === "auto" && autoLight);
   actor.lively = motion.value === "full";
   actor.sparkling = motion.value === "full" && !light;
-  tier = light ? Math.max(tier, LIGHT) : effects === "full" ? 0 : tier;
+  tier = light ? Math.max(measured, LIGHT) : effects === "full" ? 0 : measured;
   fit();
   wake();
 });

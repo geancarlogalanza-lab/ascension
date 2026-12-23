@@ -107,12 +107,14 @@
   background: none;
 }
 /* The text takes the room it needs, and the tower stands in what is left. It is taller than that, so
-   the last finished floor ends right above the text and the older ones go dark behind it. */
+   the last finished floor ends right above the text and the older ones go dark behind it. It starts
+   low enough for all of the Presence, which looms well above the hood. */
 .rite-scene {
   position: relative;
+  top: 6.6%;
   grid-area: 1 / 1;
   justify-self: center;
-  height: 182%;
+  height: 170%;
   aspect-ratio: 8 / 9;
 }
 .rite-moon {
@@ -182,7 +184,7 @@
   z-index: 1;
   top: -3.9%;
   left: 50%;
-  width: min(100%, 100vw);
+  width: min(100%, 100vw, 54rem);
   height: 52.7%;
   transform: translateX(-50%);
 }
@@ -209,7 +211,7 @@
   display: grid;
   justify-items: center;
   gap: 0.9rem;
-  padding: 0 var(--gutter) calc(clamp(1.75rem, 7dvh, 4.5rem) + env(safe-area-inset-bottom));
+  padding: 0 var(--gutter) calc(clamp(1.25rem, 4dvh, 3rem) + env(safe-area-inset-bottom));
   text-align: center;
 }
 .rite-level {
@@ -251,6 +253,13 @@
   color: var(--lit-2);
   font-size: 2.625rem;
 }
+.rite-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
 .rite-rest .xp {
   font-size: var(--t-lg);
 }
@@ -287,6 +296,9 @@
   .rite-level {
     font-size: var(--t-xl);
   }
+  .rite-number b {
+    font-size: 17dvh;
+  }
   .rite-rest {
     gap: 0.3rem;
   }
@@ -297,11 +309,13 @@
     margin-top: 0.35rem;
   }
 }
-@media (height < 500px) and (orientation: landscape) {
+/* With room to the side the words stand next to the scene, and the avatar gets the whole height. */
+@media (height < 500px) and (orientation: landscape), (width >= 960px) {
   .rite[open] {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr);
   }
   .rite-scene {
+    top: 6.4%;
     height: 165%;
   }
   .rite-text {
@@ -309,8 +323,19 @@
     align-content: safe center;
     padding-block: 0.75rem;
   }
-  .spoils {
+  .rite .spoils {
     grid-area: 1 / 1 / 2 / 3;
+  }
+}
+@media (width >= 960px) {
+  .rite[open] {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .rite-text {
+    padding-inline: 0 var(--gutter);
+  }
+  .rite-number b {
+    font-size: clamp(5.5rem, 24dvh, 14rem);
   }
 }
 

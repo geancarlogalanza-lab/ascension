@@ -260,14 +260,14 @@ const SHOWN = {
 const EFFECTS = {
   auto: "Starts with everything, and takes some away if your device gets slow.",
   full: "The whole aura, always.",
-  light: "The same figure with a simpler aura and no sparks. Easier on older phones and on the battery.",
+  light: "The same warrior with a simpler aura, and no sparks or lightning. Easier on older phones and on the battery.",
 };
 
 export function AvatarSettings() {
   const { avatar } = settings.value;
   const set = (next: Partial<Settings["avatar"]>) => save(saveGroup("avatar", next));
   return (
-    <Section title="Avatar" note="It shows how far you have climbed. A new rank brings a new form, and you can always wear an earlier one.">
+    <Section title="Avatar" note="It grows stronger with every level, and you can always wear an earlier stage.">
       <Group title="Where it stands" note={SHOWN[avatar.show]}>
         <Choices
           hideLabel
@@ -305,7 +305,7 @@ export function AvatarSettings() {
           </p>
           <a class="btn btn-stone" href={href("profile")}>
             <Icon name="hood" />
-            Choose its form and moves
+            Choose its stage and moves
           </a>
         </>
       )}

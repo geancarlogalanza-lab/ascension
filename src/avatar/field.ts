@@ -3,7 +3,8 @@ import { blend, clamp, type Rgb } from "./math.ts";
 /*
   The aura as heat on a small grid. Every step moves the heat up, lets it wander and cool, and the
   body adds new heat wherever it is, so a moving hand leaves a trail without any extra work. The
-  grid is only about a hundred cells wide. The browser enlarges it, and that is what makes it soft.
+  grid is only about a hundred cells wide. The graphics chip makes sharp flames of it, see
+  flames.ts. Where it cannot, the browser enlarges the grid itself, and the fire is a soft one.
 */
 
 export type Flow = {
@@ -121,6 +122,11 @@ export class Field {
     this.top = top;
   }
 
+  /** Whether anything burns at all. */
+  get cold(): boolean {
+    return this.bounds === null;
+  }
+
   /** Keeps a soft round spot at least this hot. */
   hold(x: number, y: number, radius: number, much: number): void {
     const { width, height, heat } = this;
@@ -142,6 +148,12 @@ export class Field {
         if (wanted > heat[i]!) heat[i]! += (wanted - heat[i]!) * 0.5;
       }
     }
+  }
+
+  /** The heat as bytes, for the graphics chip. */
+  read(into: Uint8Array): void {
+    const { heat } = this;
+    for (let i = 0; i < heat.length; i++) into[i] = heat[i]! * 255;
   }
 
   paint(): HTMLCanvasElement {

@@ -33,9 +33,9 @@
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: -1.4rem;
+  top: 0;
   width: 40rem;
-  height: 35.4rem;
+  height: 34rem;
   margin-left: -20rem;
 }
 .avatar-hero::before {
@@ -46,9 +46,9 @@
 }
 @media (width < 760px) {
   .avatar-hero {
-    top: -4.6rem;
+    top: -3.75rem;
     width: 23rem;
-    height: 21.4rem;
+    height: 20.55rem;
     margin-left: -11.5rem;
   }
 }

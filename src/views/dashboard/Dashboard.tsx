@@ -2,8 +2,10 @@ import { climb, mood } from "@/app/climb.ts";
 import { editPlayer, logWorkout, showRelic } from "@/app/open.ts";
 import { href } from "@/app/router.ts";
 import { Avatar } from "@/avatar/Avatar.tsx";
+import { shownIn, worn } from "@/avatar/state.ts";
 import { markRecovery, unmarkRecovery } from "@/data/actions.ts";
 import { achievements, derived, profile, progress, settings, sources, streaks, today, training } from "@/data/store.ts";
+import { STAGES } from "@/domain/avatar.ts";
 import { challengeState } from "@/domain/measure.ts";
 import { dayNumber } from "@/domain/time.ts";
 import { wornTitle } from "@/domain/titles.ts";
@@ -125,6 +127,12 @@ function Level() {
             <dd>
               {next.name}, level {next.level}
             </dd>
+          </div>
+        )}
+        {shownIn("main") && (
+          <div>
+            <dt>Avatar</dt>
+            <dd>{STAGES[worn.value.worn.stage]!.name}</dd>
           </div>
         )}
       </dl>

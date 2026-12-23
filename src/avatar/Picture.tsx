@@ -2,6 +2,7 @@ import { signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import { settings } from "@/data/store.ts";
 import type { Subject } from "./pictures.ts";
+import { worn } from "./state.ts";
 
 const artist = signal<typeof import("./pictures.ts") | null>(null);
 
@@ -28,14 +29,15 @@ function queue(job: () => void): () => void {
 }
 
 /** The avatar in one pose, without motion. */
-export function Picture(subject: Subject) {
+export function Picture(props: Omit<Subject, "color">) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const part = artist.value;
   const { light, stone } = settings.value.look;
-  const { form, growth, move, locked, aura } = subject;
+  const { stage, growth, move, locked, fire } = props;
+  const { color } = worn.value;
   useEffect(() => {
     if (!part) void import("./pictures.ts").then((loaded) => (artist.value = loaded), console.error);
   }, []);
-  useEffect(() => (part ? queue(() => canvas.current && part.drawPicture(canvas.current, subject)) : undefined), [part, light, stone, form, growth, move, locked, aura]);
+  useEffect(() => (part ? queue(() => canvas.current && part.drawPicture(canvas.current, { ...props, color })) : undefined), [part, light, stone, color, stage, growth, move, locked, fire]);
   return <canvas class="picture" ref={canvas} aria-hidden="true" />;
 }

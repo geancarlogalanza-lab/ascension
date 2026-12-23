@@ -68,21 +68,26 @@ Every number here can be changed in Settings.
 
 ## The avatar
 
-It has no level of its own. Its seven forms follow your ranks, so with other ranks they come at other levels.
+A hooded warrior who starts out slender and gets a little stronger with every level. It has no level of its own. Its five stages follow your ranks, so with other ranks they come at other levels.
 
-| Form | Comes with |
-| --- | --- |
-| Plain hood | Novice, level 1 |
-| Long scarf | Initiate, level 3 |
-| Split coat | Disciple, level 7 |
-| Mantle | Veteran, level 13 |
-| Spiked guard | Elite, level 21 |
-| Four tails | Ascendant, level 33 |
-| Crown | Legend, level 50 |
+| Stage | Level | Body | Aura |
+| --- | --- | --- | --- |
+| The Awakening | 1 | Slender | Faint violet wisps |
+| The Initiate | 3 | Athletic | First blue flames |
+| The Disciplined | 13 | Muscular | Open fire, rays, a ring on the ground |
+| The Ascendant | 33 | Powerful | Taller fire, more lightning, stones that float |
+| The Transcendent | 50 | Peak form | A crown, embers that circle, and a great shadow behind it |
 
-Each form adds cloth, armor and something new to the aura. The body stays the same. New moves and stances open along the way.
+The body is fiction, like the rest of the climb. It says nothing about yours.
 
-On the profile you can play every move, wear an earlier form, and choose the stance and the move it answers a tap with. Settings, Avatar sets where it appears and how rich its effects are. "Automatic" lowers them by itself when a device cannot keep up. If your device asks for less motion, it stands still.
+* The ring on the ground shows how far you are in your level. It has ten parts.
+* New moves open at every stage. Its five signature moves are Aura ignition, Combat stance, Dominance, Power surge and Awakening.
+* It answers workouts, XP, achievements, milestones, challenges and new levels, each in its own way.
+* While a penalty runs, its fire burns low. It gets up again with your next workout.
+
+On the profile, a slider shows it at any level. You can also play its moves, wear an earlier stage, and choose its stance, the color of its aura and the move it answers a tap with.
+
+Settings, Avatar sets where it appears and how rich its effects are. "Automatic" lowers them by itself when a device cannot keep up. If your device asks for less motion, it stands still.
 
 ## For whoever changes the code
 
@@ -102,7 +107,7 @@ One rule holds everything together: **only facts are stored.** Workouts, recover
 | --- | --- |
 | `src/domain` | The rules, as plain functions without any screen. Start with `types.ts` and `derive.ts`. Default values are in `defaults.ts`. |
 | `src/data` | Saving to the device, backups, and everything a player can do (`actions.ts`). |
-| `src/avatar` | The avatar: forms, moves, aura and the one canvas it is drawn on. |
+| `src/avatar` | The avatar: body, outfit, moves, aura and the one canvas it is drawn on. Start with `engine.ts` and `painter.ts`. |
 | `src/rewards` | Level-ups, unlocks, XP and sounds. |
 | `src/spire` | The tower. |
 | `src/views` | One folder for each page. |
@@ -116,3 +121,5 @@ Good to know:
 * Every change goes through `commit()` in `src/data/store.ts`. It is written to the device first and shown after.
 * While developing, `?now=2026-12-25T23:59:50%2B08:00` in the address sets the clock, for example to watch midnight pass.
 * A new avatar move is a list of poses in `src/avatar/moves.ts`. The tests check that it stays in one piece and ends where it began.
+* The five stages are in `src/avatar/looks.ts` (body and outfit) and `src/avatar/aura.ts`. Everything between two stages is worked out from them.
+* A new color for the aura goes into `AURA_COLORS` in `src/domain/avatar.ts` and gets its palette in `src/avatar/aura.ts`.

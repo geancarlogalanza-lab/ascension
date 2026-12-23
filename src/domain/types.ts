@@ -1,3 +1,5 @@
+import type { AuraColor } from "./avatar.ts";
+
 /*
   Everything the app stores is a fact the player recorded or confirmed. Levels, XP, streaks,
   records and penalties are never stored: they are worked out from these facts (see derive.ts).
@@ -133,9 +135,11 @@ export type Unlock = { id: Id; at: Instant; day: Day; by: "app" | "player" };
 
 /** What the player picked for the avatar. What there is to pick from comes from the level. */
 export type AvatarChoice = {
-  /** An earlier form to keep wearing, or null to wear the newest. */
-  form: number | null;
+  /** An earlier stage to keep, or null to grow with every level. */
+  stage: number | null;
   stance: string;
+  /** The aura in its own violet, or in the light of the app. */
+  color: AuraColor;
   /** What it does when it is tapped, or null for something different every time. */
   emote: string | null;
 };

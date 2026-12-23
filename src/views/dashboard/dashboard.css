@@ -140,6 +140,10 @@
   .hero-scene::after {
     inset: 56% 10% 2%;
   }
+  /* The avatar needs a little more room on its other side than the tower alone. */
+  .hero-scene:has(.avatar) {
+    right: -2.4rem;
+  }
   .hero-scene:has(.avatar)::before {
     top: -2.4rem;
     width: 13.5rem;
